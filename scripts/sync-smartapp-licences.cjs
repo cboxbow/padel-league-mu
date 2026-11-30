@@ -27,6 +27,10 @@ const tels = process.env.SMARTAPP_TEL_JSON ? JSON.parse(fs.readFileSync(process.
 const GENERIC_EMAILS = new Set(['info@urbansport.mu']);
 // Peachman plays (and is ranked) in the men's draws; the app lists him as Female.
 const GENDER_OVERRIDE = { 'DMITRII PEACHMAN': 'M' };
+// The app lists these two as "Both" but they only appear in women's / mixed draws (women's names).
+GENDER_OVERRIDE['SHAMA ABOOBAKAR'] = 'F'; GENDER_OVERRIDE['CELIA TADEO'] = 'F';
+// Accounts where the app swapped first name and surname (key = normalised "SURNAME|NAME" as typed in the app).
+const SWAPPED = new Set(['MIGUEL|BELTRAN', 'JULIE|LAPENDRY', 'SOPHIE|DOGER DE SPEVILLE', 'CELIA|TADEO', 'ALAIN|CLEMENTI', 'SEBASTIEN|LYE']);
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
 const nameKey = (a, b) => norm(`${a} ${b}`).split(' ').sort().join(' ');
@@ -76,7 +80,8 @@ async function all(t, c) { const o = []; for (let i = 0; ; i += 1000) { const { 
   console.log(`\nFiches a creer: ${creates.length} (premiere licence MPL${String(next).padStart(7, '0')})`);
   for (const { r, by } of creates) {
     const mail = (r.email || '').trim().toLowerCase();
-    const first = title(r.name), last = title(r.surname);
+    const swapped = SWAPPED.has(`${norm(r.surname)}|${norm(r.name)}`);
+    const first = title(swapped ? r.surname : r.name), last = title(swapped ? r.name : r.surname);
     const gKey = norm(`${first} ${last}`);
     const gender = GENDER_OVERRIDE[gKey] || (r.cat === 'Male' ? 'M' : r.cat === 'Female' ? 'F' : null);
     const id = crypto.randomUUID();
