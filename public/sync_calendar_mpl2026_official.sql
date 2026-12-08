@@ -395,7 +395,7 @@ VALUES
 ('t217f', 'Moka Rangers M25 (Dames)', 'c18', 'Moka Rangers', '2026-11-28', 'Centre', 'M25', 'women', 'WOMEN', 'upcoming', 16, 2, 'registration'),
 ('t216h', 'Isla Padel Grand Baie M50 (Hommes)', 'c12', 'Isla Padel Grand Baie', '2026-11-28', 'Nord', 'M50', 'men', 'MEN', 'upcoming', 24, 2, 'registration'),
 ('t216f', 'Isla Padel Grand Baie M50 (Dames)', 'c12', 'Isla Padel Grand Baie', '2026-11-28', 'Nord', 'M50', 'women', 'WOMEN', 'upcoming', 24, 2, 'registration'),
-('t213', 'Caña Beau Plan M100 (Hommes)', 'c01', 'Caña Beau Plan', '2026-11-28', 'Nord', 'M100', 'men', 'MEN', 'upcoming', 32, 2, 'registration'),
+('t213', 'Caña Beau Plan M100 (Hommes)', 'c01', 'Caña Beau Plan', '2026-12-04', 'Nord', 'M100', 'men', 'MEN', 'upcoming', 32, 2, 'registration'),
 ('t214h', 'Club House Black River M250 (Hommes)', 'c16', 'Club House Black River', '2026-11-28', 'Ouest', 'M250', 'men', 'MEN', 'upcoming', 32, 2, 'registration'),
 ('t214f', 'Club House Black River M250 (Dames)', 'c16', 'Club House Black River', '2026-11-28', 'Ouest', 'M250', 'women', 'WOMEN', 'upcoming', 32, 2, 'registration'),
 ('t218h', 'Moka Rangers M500 (Hommes)', 'c18', 'Moka Rangers', '2026-11-28', 'Centre', 'M500', 'men', 'MEN', 'upcoming', 48, 3, 'ranking'),

@@ -410,7 +410,7 @@ export const MPL_TOURNAMENTS: Tournament[] = [
   {id:'t217f',name:'Moka Rangers M25 (Dames)',club_id:'c18',club_name:'Moka Rangers',date:'2026-11-28',region:'Centre',category:'M25',division:'women',type:'WOMEN',status:'upcoming',max_teams:16},
   {id:'t216h',name:'Isla Padel Grand Baie M50 (Hommes)',club_id:'c12',club_name:'Isla Padel Grand Baie',date:'2026-11-28',region:'Nord',category:'M50',division:'men',type:'MEN',status:'upcoming',max_teams:24},
   {id:'t216f',name:'Isla Padel Grand Baie M50 (Dames)',club_id:'c12',club_name:'Isla Padel Grand Baie',date:'2026-11-28',region:'Nord',category:'M50',division:'women',type:'WOMEN',status:'upcoming',max_teams:24},
-  {id:'t213',name:'Caña Beau Plan M100 (Hommes)',club_id:'c01',club_name:'Caña Beau Plan',date:'2026-11-28',region:'Nord',category:'M100',division:'men',type:'MEN',status:'upcoming',max_teams:32},
+  {id:'t213',name:'Caña Beau Plan M100 (Hommes)',club_id:'c01',club_name:'Caña Beau Plan',date:'2026-12-04',region:'Nord',category:'M100',division:'men',type:'MEN',status:'upcoming',max_teams:32},
   {id:'t214h',name:'Club House Black River M250 (Hommes)',club_id:'c16',club_name:'Club House Black River',date:'2026-11-28',region:'Ouest',category:'M250',division:'men',type:'MEN',status:'upcoming',max_teams:32},
   {id:'t214f',name:'Club House Black River M250 (Dames)',club_id:'c16',club_name:'Club House Black River',date:'2026-11-28',region:'Ouest',category:'M250',division:'women',type:'WOMEN',status:'upcoming',max_teams:32},
   {id:'t219h',name:'Studio by RM Azuri M250 (Hommes)',club_id:'c11',club_name:'Studio by RM Azuri',date:'2026-11-29',region:'Est',category:'M250',division:'men',type:'MEN',status:'upcoming',max_teams:32},
