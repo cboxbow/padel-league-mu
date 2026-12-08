@@ -556,7 +556,7 @@ export default function Ligue() {
                 icon: '🏆', color: '#f59e0b',
                 title_fr: 'Hommes / Femmes', title_en: 'Men / Women',
                 items_fr: [
-                  '10 meilleurs scores sur les 12 derniers mois (8 jusqu'en novembre 2026)',
+                  '10 meilleurs scores sur les 12 derniers mois (8 jusqu’en novembre 2026)',
                   'Classement mis à jour chaque mois',
                   'Tournois M25, M50, M100, M250, M500, M1000',
                 ],
