@@ -534,13 +534,13 @@ function rankTrend(rank, rankBefore) {
 }
 
 // Nombre de meilleurs resultats retenus par joueur. Regle MPL : 8 jusqu'a novembre 2026 ;
-// a partir de decembre 2026, 10 pour les classements Hommes et Dames (le Mixte reste a 8,
+// a partir de decembre 2026, 10 pour les classements Hommes, Dames et Mixte (junior inchange ;
 // comme dans le fichier Excel du 04/12/2026). Cle sur la fin de periode calculee.
 const TOP_RESULTS_DEFAULT = 8;
 const TOP_RESULTS_FROM_DEC_2026 = 10;
 const TOP_RESULTS_CHANGE_DATE = new Date(2026, 11, 1, 0, 0, 0, 0);
 function topResultsCount(division, period) {
-  if (division === 'men' || division === 'women') {
+  if (division === 'men' || division === 'women' || division === 'mixed') {
     return period.end >= TOP_RESULTS_CHANGE_DATE ? TOP_RESULTS_FROM_DEC_2026 : TOP_RESULTS_DEFAULT;
   }
   return TOP_RESULTS_DEFAULT;

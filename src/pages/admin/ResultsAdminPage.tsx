@@ -616,9 +616,9 @@ function dedupeRankingInputs(rows: RankingInputRow[]): RankingInputRow[] {
 }
 
 // Nombre de meilleurs resultats retenus : 8 jusqu'a novembre 2026 ; a partir de decembre 2026,
-// 10 pour les classements Hommes et Dames (le Mixte reste a 8). Cle sur la fin de periode.
+// 10 pour les classements Hommes, Dames et Mixte. Cle sur la fin de periode.
 function topResultsCount(division: string, periodEnd: Date): number {
-  return (division === 'men' || division === 'women') && periodEnd >= new Date(2026, 11, 1) ? 10 : 8;
+  return (division === 'men' || division === 'women' || division === 'mixed') && periodEnd >= new Date(2026, 11, 1) ? 10 : 8;
 }
 
 function computeRankingRows(

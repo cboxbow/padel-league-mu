@@ -570,12 +570,12 @@ export default function Ligue() {
                 icon: '🔀', color: '#06b6d4',
                 title_fr: 'Mixed Challenge', title_en: 'Mixed Challenge',
                 items_fr: [
-                  '8 meilleurs scores mixtes sur 12 mois',
+                  '10 meilleurs scores mixtes sur 12 mois (8 jusqu’en novembre 2026)',
                   'Mis à jour mensuellement',
                   'Uniquement tournois catégorie Mixte',
                 ],
                 items_en: [
-                  'Best 8 mixed scores over 12 months',
+                  'Best 10 mixed scores over 12 months (8 until November 2026)',
                   'Updated monthly',
                   'Only Mixed category tournaments',
                 ],

@@ -252,7 +252,7 @@ export default function ClassementSeeding() {
   const { lang } = useI18n();
   useSeo({
     title: 'Classement de seeding MPL - Classement officiel mensuel',
-    description: 'Classement officiel mensuel de la Mauritius Padel League utilise pour les tetes de serie des tournois : 8 meilleurs resultats sur 12 mois calendaires (10 pour Hommes et Dames a partir du classement de decembre 2026).',
+    description: 'Classement officiel mensuel de la Mauritius Padel League utilise pour les tetes de serie des tournois : 8 meilleurs resultats sur 12 mois calendaires (10 pour Hommes, Dames et Mixte a partir du classement de decembre 2026).',
     keywords: 'seeding padel mauritius, tetes de serie MPL, classement officiel mensuel padel',
     canonical: 'https://padelleague.mu/#/classements/seeding',
   });
@@ -404,8 +404,8 @@ export default function ClassementSeeding() {
             </h1>
             <p style={{ color: '#9ca3af', margin: 0, fontSize: '15px', lineHeight: 1.6, maxWidth: '760px' }}>
               {lang === 'fr'
-                ? "Les tetes de serie d'un tournoi sont etablies sur le classement officiel dont la periode de validite (du 21 au 20) contient la date de debut du tournoi : 8 meilleurs resultats des tournois dont la finale a eu lieu sur les 12 mois calendaires du classement (10 meilleurs resultats pour Hommes et Dames a partir du classement de decembre 2026). Une fois publie, ce classement ne change plus. Le classement en direct, lui, evolue chaque jour."
-                : "Tournament seeds use the official ranking whose validity period (21st to 20th) contains the tournament start date: best 8 results from tournaments whose final took place over the ranking's 12 calendar months (best 10 for Men and Women from the December 2026 ranking). Once published, it never changes. The live ranking, by contrast, moves every day."}
+                ? "Les tetes de serie d'un tournoi sont etablies sur le classement officiel dont la periode de validite (du 21 au 20) contient la date de debut du tournoi : 8 meilleurs resultats des tournois dont la finale a eu lieu sur les 12 mois calendaires du classement (10 meilleurs resultats pour Hommes, Dames et Mixte a partir du classement de decembre 2026). Une fois publie, ce classement ne change plus. Le classement en direct, lui, evolue chaque jour."
+                : "Tournament seeds use the official ranking whose validity period (21st to 20th) contains the tournament start date: best 8 results from tournaments whose final took place over the ranking's 12 calendar months (best 10 for Men, Women and Mixed from the December 2026 ranking). Once published, it never changes. The live ranking, by contrast, moves every day."}
             </p>
           </div>
 
