@@ -108,7 +108,7 @@ export default function HomeActivity() {
         <div className="home-quick">
           {[
             { to: ROUTE_PATHS.CALENDAR, icon: CalendarDays, label: fr ? 'Calendrier' : 'Calendar', sub: fr ? 'Tous les tournois' : 'All tournaments' },
-            { to: ROUTE_PATHS.RANKINGS, icon: ListOrdered, label: fr ? 'Classement en direct' : 'Live ranking', sub: fr ? 'Top 8 sur 12 mois' : 'Best 8 over 12 months' },
+            { to: ROUTE_PATHS.RANKINGS, icon: ListOrdered, label: fr ? 'Classement en direct' : 'Live ranking', sub: fr ? 'Top 10 sur 12 mois' : 'Best 10 over 12 months' },
             { to: ROUTE_PATHS.SEEDING, icon: Medal, label: fr ? 'Têtes de série' : 'Seeding', sub: fr ? 'Classement mensuel' : 'Monthly ranking' },
             { to: ROUTE_PATHS.PLAYER_SPACE, icon: UserRound, label: fr ? 'Espace joueurs' : 'Players', sub: fr ? 'Profil et inscriptions' : 'Profile and entries' },
           ].map(({ to, icon: Icon, label, sub }) => (

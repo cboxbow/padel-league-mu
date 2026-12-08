@@ -615,6 +615,12 @@ function dedupeRankingInputs(rows: RankingInputRow[]): RankingInputRow[] {
   return Array.from(byKey.values());
 }
 
+// Nombre de meilleurs resultats retenus : 8 jusqu'a novembre 2026 ; a partir de decembre 2026,
+// 10 pour les classements Hommes et Dames (le Mixte reste a 8). Cle sur la fin de periode.
+function topResultsCount(division: string, periodEnd: Date): number {
+  return (division === 'men' || division === 'women') && periodEnd >= new Date(2026, 11, 1) ? 10 : 8;
+}
+
 function computeRankingRows(
   inputs: RankingInputRow[],
   previousRanks: Map<string, number>,
@@ -634,13 +640,14 @@ function computeRankingRows(
 
   const computed: ComputedRankingRow[] = [];
   for (const [division, players] of byDivision) {
+    const topN = topResultsCount(division, period.end);
     const divisionRows = Array.from(players.values()).map(playerRows => {
       const sortedDetails = [...playerRows].sort((a, b) =>
         b.points - a.points ||
         b.event_date.localeCompare(a.event_date) ||
         a.rank - b.rank
       );
-      const retained = sortedDetails.slice(0, 8);
+      const retained = sortedDetails.slice(0, topN);
       const retainedTotal = retained.reduce((sum, row) => sum + parseRankingPoints(row.points), 0);
       return {
         player_id: cleanText(sortedDetails[0].player_id) || null,
@@ -648,7 +655,7 @@ function computeRankingRows(
         points: retainedTotal,
         tournaments_played: sortedDetails.length,
         division,
-        details: sortedDetails.map((detail, index) => ({ ...detail, is_retained: index < 8 })),
+        details: sortedDetails.map((detail, index) => ({ ...detail, is_retained: index < topN })),
       };
     }).filter(row => row.points > 0)
       .sort((a, b) => b.points - a.points || a.player_name.localeCompare(b.player_name));
@@ -692,7 +699,7 @@ function assertRankingDetailsMatch(rows: ComputedRankingRow[]) {
     const sample = mismatches.slice(0, 12).map(({ row, detailTotal, gap }) =>
       `${row.division} | ${row.player_name} | ranking ${row.points} | details ${detailTotal} | ecart ${gap}`
     ).join('\n');
-    throw new Error(`Controle Top 8 impossible: ${mismatches.length} joueurs avec ecart.\n${sample}`);
+    throw new Error(`Controle des meilleurs resultats impossible: ${mismatches.length} joueurs avec ecart.\n${sample}`);
   }
 }
 

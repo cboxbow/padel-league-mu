@@ -533,6 +533,19 @@ function rankTrend(rank, rankBefore) {
   return rank < rankBefore ? 'up' : 'down';
 }
 
+// Nombre de meilleurs resultats retenus par joueur. Regle MPL : 8 jusqu'a novembre 2026 ;
+// a partir de decembre 2026, 10 pour les classements Hommes et Dames (le Mixte reste a 8,
+// comme dans le fichier Excel du 04/12/2026). Cle sur la fin de periode calculee.
+const TOP_RESULTS_DEFAULT = 8;
+const TOP_RESULTS_FROM_DEC_2026 = 10;
+const TOP_RESULTS_CHANGE_DATE = new Date(2026, 11, 1, 0, 0, 0, 0);
+function topResultsCount(division, period) {
+  if (division === 'men' || division === 'women') {
+    return period.end >= TOP_RESULTS_CHANGE_DATE ? TOP_RESULTS_FROM_DEC_2026 : TOP_RESULTS_DEFAULT;
+  }
+  return TOP_RESULTS_DEFAULT;
+}
+
 function computeRankingRows(inputs, previousRanks, period) {
   const byDivision = new Map();
   for (const row of inputs) {
@@ -588,6 +601,7 @@ function computeRankingRows(inputs, previousRanks, period) {
 
   const computed = [];
   for (const [division, players] of byDivision) {
+    const topN = topResultsCount(division, period);
     const divisionRows = Array.from(players.values())
       .map((rawPlayerRows) => {
         const playerRows = dedupePlayerRows(rawPlayerRows);
@@ -596,7 +610,7 @@ function computeRankingRows(inputs, previousRanks, period) {
           b.event_date.localeCompare(a.event_date) ||
           a.rank - b.rank
         );
-        const retained = sortedDetails.slice(0, 8);
+        const retained = sortedDetails.slice(0, topN);
         const retainedTotal = retained.reduce((sum, row) => sum + parseRankingPoints(row.points), 0);
         // Nom affiche : l'orthographe la plus frequente chez ce joueur, pas
         // celle de son meilleur resultat (sinon une faute de saisie unique,
@@ -610,7 +624,7 @@ function computeRankingRows(inputs, previousRanks, period) {
           points: retainedTotal,
           tournaments_played: sortedDetails.length,
           division,
-          details: sortedDetails.map((detail, index) => ({ ...detail, is_retained: index < 8 })),
+          details: sortedDetails.map((detail, index) => ({ ...detail, is_retained: index < topN })),
         };
       })
       .filter((row) => row.points > 0)
@@ -662,7 +676,7 @@ function assertRankingDetailsMatch(rows) {
     const sample = mismatches.slice(0, 12).map(({ row, detailTotal, gap }) =>
       `${row.division} | ${row.player_name} | ranking ${row.points} | details ${detailTotal} | ecart ${gap}`
     ).join('\n');
-    throw new Error(`Controle Top 8 impossible: ${mismatches.length} joueurs avec ecart.\n${sample}`);
+    throw new Error(`Controle des meilleurs resultats impossible: ${mismatches.length} joueurs avec ecart.\n${sample}`);
   }
 }
 
@@ -828,7 +842,7 @@ async function main() {
   inputs = dropDuplicatedEvents(inputs);
   console.log(`   ${inputs.length} lignes joueurs detectees.`);
 
-  console.log('3/5 Calcul Top 8 et rangs...');
+  console.log(`3/5 Calcul des meilleurs resultats (Hommes/Dames: ${topResultsCount('men', period)}, Mixte: ${topResultsCount('mixed', period)}) et rangs...`);
   const previousRows = await fetchAll(
     supabase,
     'official_rankings',

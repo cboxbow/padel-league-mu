@@ -612,8 +612,15 @@ function detailHasReliableIdentity(detail: PlayerRankingDetail, playerName: stri
   return hasPartner && Number.isFinite(rank) && rank > 0 && rank < 999;
 }
 
-function detailStatusLabel(counted: boolean, detail: PlayerRankingDetail, playerName: string, inWindow = true): string {
-  if (!counted) return inWindow ? 'HORS TOP 8' : 'HORS PÉRIODE';
+// Nombre de meilleurs resultats retenus : 8 jusqu'a novembre 2026 ; a partir de decembre 2026,
+// 10 pour les classements Hommes et Dames (le Mixte reste a 8). Cle sur la fin de la fenetre.
+const TOP_RESULTS_CHANGE_DATE = '2026-12-01';
+function topResultsCount(divisionKey: string | null | undefined, windowEndIso: string): number {
+  return (divisionKey === 'men' || divisionKey === 'women') && windowEndIso >= TOP_RESULTS_CHANGE_DATE ? 10 : 8;
+}
+
+function detailStatusLabel(counted: boolean, detail: PlayerRankingDetail, playerName: string, inWindow = true, topN = 8): string {
+  if (!counted) return inWindow ? `HORS TOP ${topN}` : 'HORS PÉRIODE';
   return detailHasReliableIdentity(detail, playerName) ? 'RETENU' : 'RETENU – À CONTRÔLER';
 }
 
@@ -821,6 +828,7 @@ function PlayerDetailModal({
     : realDisplayDetails;
   const playerDivisionKey = divisionKey;
   const windowRange = rankingWindowRange(player.updated_at);
+  const topN = topResultsCount(playerDivisionKey, windowRange.end);
   const calculationDetails = displayDetails;
   const isInWindow = (detail: PlayerRankingDetail) => {
     const date = detailIsoDate(detail);
@@ -836,7 +844,7 @@ function PlayerDetailModal({
       detailQuality(b) - detailQuality(a) ||
       detailIsoDate(b).localeCompare(detailIsoDate(a))
     )
-    .slice(0, 8);
+    .slice(0, topN);
   const retainedDisplayDetails: PlayerRankingDetail[] = [];
   const retainedDetailRefs = new WeakSet<PlayerRankingDetail>();
   const usedDisplayIndexes = new Set<number>();
@@ -924,8 +932,8 @@ function PlayerDetailModal({
       if (rankA !== rankB) return rankA - rankB;
       return Number(b.season ?? 0) - Number(a.season ?? 0) || b.points - a.points;
     });
-  const top8Label = playedCount > 8 ? `8/${playedCount}` : String(playedCount);
-  const ruleText = `Période du classement : du ${formatIsoDateFr(windowRange.start)} au ${formatIsoDateFr(windowRange.end)} (mois en cours + 11 mois précédents, jusqu'au dernier calcul). Les 8 meilleurs résultats comptent ; les autres restent visibles sans compter.`;
+  const top8Label = playedCount > topN ? `${topN}/${playedCount}` : String(playedCount);
+  const ruleText = `Période du classement : du ${formatIsoDateFr(windowRange.start)} au ${formatIsoDateFr(windowRange.end)} (mois en cours + 11 mois précédents, jusqu'au dernier calcul). Les ${topN} meilleurs résultats comptent ; les autres restent visibles sans compter.`;
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 720px)');
@@ -943,7 +951,7 @@ function PlayerDetailModal({
             <span style={{ color: '#f59e0b', fontSize: isMobile ? '18px' : '20px', lineHeight: 1.2, flex: '0 0 auto' }}>#{player.rank}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ color: 'white', fontSize: isMobile ? '17px' : '16px', fontWeight: 900, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: isMobile ? 'normal' : 'nowrap', lineHeight: 1.08 }}>{player.player_name}</div>
-              <div style={{ color: '#777', fontSize: '12px', marginTop: '4px', lineHeight: 1.35 }}>{formatPoints(rankingTotal)} pts (Top 8) · {playedCount} tournoi{playedCount > 1 ? 's' : ''} sur 12 mois · {displayDetails.length} résultat{displayDetails.length > 1 ? 's' : ''} en historique</div>
+              <div style={{ color: '#777', fontSize: '12px', marginTop: '4px', lineHeight: 1.35 }}>{formatPoints(rankingTotal)} pts (Top {topN}) · {playedCount} tournoi{playedCount > 1 ? 's' : ''} sur 12 mois · {displayDetails.length} résultat{displayDetails.length > 1 ? 's' : ''} en historique</div>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: isMobile ? '8px' : '14px', flex: '0 0 auto' }}>
@@ -958,10 +966,10 @@ function PlayerDetailModal({
 
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,minmax(0,1fr))' : 'repeat(auto-fit,minmax(130px,1fr))', gap: '8px', padding: isMobile ? '12px 16px' : '12px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
           {[
-            { label: 'Total Top 8', value: formatPoints(rankingTotal), c: color },
+            { label: `Total Top ${topN}`, value: formatPoints(rankingTotal), c: color },
             { label: 'Tournois sur 12 mois', value: top8Label, c: '#4ad569' },
             { label: 'Points sur 12 mois', value: loading ? '…' : formatPoints(real12MonthTotal), c: '#f59e0b' },
-            { label: 'Hors Top 8 (12 mois)', value: outOfTop8Count === 0 ? '0' : `${outOfTop8Count} · ${formatPoints(outOfTop8Points)} pts`, c: outOfTop8Count === 0 ? '#888' : '#ef4444' },
+            { label: `Hors Top ${topN} (12 mois)`, value: outOfTop8Count === 0 ? '0' : `${outOfTop8Count} · ${formatPoints(outOfTop8Points)} pts`, c: outOfTop8Count === 0 ? '#888' : '#ef4444' },
             { label: 'Points en carrière', value: careerStats ? formatPoints(careerStats.total_points) : '—', c: '#8b5cf6' },
           ].map(item => (
             <div key={item.label} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '8px', padding: isMobile ? '10px 12px' : '9px 11px', minWidth: 0 }}>
@@ -1029,7 +1037,7 @@ function PlayerDetailModal({
                           <span style={{ color: detail.category?.startsWith('M') ? '#4ad569' : '#f59e0b', fontSize: '11px', fontWeight: 950 }}>{detail.category || '-'}</span>
                           <span style={{ color: '#7b8495', fontSize: '11px', fontFamily: 'JetBrains Mono, monospace' }}>{detail.event_date ? formatIsoDateFr(detail.event_date) : detail.season || '—'}</span>
                           <span style={{ color: detailStatusColor(counted, detail, player.player_name, isInWindow(detail)), background: counted ? 'rgba(74,213,105,0.12)' : 'rgba(255,255,255,0.05)', border: `1px solid ${counted ? 'rgba(74,213,105,0.24)' : 'rgba(255,255,255,0.06)'}`, borderRadius: '999px', padding: '2px 7px', fontSize: '9px', fontWeight: 950 }}>
-                            {detailStatusLabel(counted, detail, player.player_name, isInWindow(detail))}
+                            {detailStatusLabel(counted, detail, player.player_name, isInWindow(detail), topN)}
                           </span>
                         </div>
                         <div style={{ color: '#9aa4b5', fontSize: '11px', fontWeight: 750, textTransform: 'uppercase', marginTop: '7px', lineHeight: 1.3, overflowWrap: 'anywhere' }}>
@@ -1078,7 +1086,7 @@ function PlayerDetailModal({
                           letterSpacing: '0.4px',
                           whiteSpace: 'nowrap',
                         }}>
-                          {detailStatusLabel(counted, detail, player.player_name, isInWindow(detail))}
+                          {detailStatusLabel(counted, detail, player.player_name, isInWindow(detail), topN)}
                         </span>
                       </td>
                       <td style={{ padding: '8px', color: '#666', fontSize: '11px', fontFamily: 'JetBrains Mono, monospace', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,0.035)' }}>{detail.event_date ? formatIsoDateFr(detail.event_date) : detail.season || '—'}</td>
@@ -1506,7 +1514,7 @@ function RankingTable({ division, color, search, onCountChange }: { division: Di
         <span style={{ textAlign: 'center' }}>#</span>
         <span>Joueur</span>
         <span style={{ textAlign: 'right' }}>Points</span>
-        <span style={{ textAlign: 'center' }} title="Résultats retenus dans le Top 8 / tournois joués sur 12 mois">{isCompact ? 'Retenus' : 'Retenus / joués'}</span>
+        <span style={{ textAlign: 'center' }} title="Résultats retenus dans le Top 8 (Top 10 pour Hommes et Dames depuis décembre 2026) / tournois joués sur 12 mois">{isCompact ? 'Retenus' : 'Retenus / joués'}</span>
         {!isCompact && <span style={{ textAlign: 'center' }} title="Évolution depuis la mise à jour précédente du classement">Évolution</span>}
         {!isCompact && <span style={{ textAlign: 'center' }}>Saison</span>}
       </div>
@@ -1665,7 +1673,7 @@ export default function Classements() {
   const { lang } = useI18n();
   useSeo({
     title: "Classement en direct Padel Maurice 2026 — MPL",
-    description: "Classement officiel padel Mauritius 2026 : Hommes, Dames, Mixte, Junior. 8 meilleurs résultats des 12 derniers mois. Mauritius Padel League.",
+    description: "Classement officiel padel Mauritius 2026 : Hommes, Dames, Mixte, Junior. 8 meilleurs résultats des 12 derniers mois (10 pour Hommes et Dames depuis décembre 2026). Mauritius Padel League.",
     keywords: "padel ranking mauritius, classement padel mauritius 2026, padel ranking MPL, classement padel hommes dames",
     canonical: "https://padelleague.mu/#/classements",
   });
@@ -1815,8 +1823,8 @@ export default function Classements() {
               </h1>
               <p style={{ color: '#9ca3af', margin: 0, fontSize: '15px', letterSpacing: '0.1px', lineHeight: 1.55, maxWidth: '680px' }}>
                 {lang === 'fr'
-                  ? 'Les 8 meilleurs résultats de chaque joueur sur le mois en cours et les 11 mois précédents, recalculés après chaque résultat validé. Ce classement est informatif : les têtes de série utilisent le classement mensuel.'
-                  : 'Live ranking, for information only: best 8 scores over the current month and the 11 previous months, recalculated after each validated result. It is not used for seeding.'}
+                  ? 'Les 10 meilleurs résultats de chaque joueur (Hommes et Dames, depuis décembre 2026 ; 8 pour le Mixte) sur le mois en cours et les 11 mois précédents, recalculés après chaque résultat validé. Ce classement est informatif : les têtes de série utilisent le classement mensuel.'
+                  : 'Live ranking, for information only: best 10 scores (Men and Women, since December 2026; 8 for Mixed) over the current month and the 11 previous months, recalculated after each validated result. It is not used for seeding.'}
               </p>
               <div style={{
                 display: 'flex',
@@ -1871,7 +1879,7 @@ export default function Classements() {
                 borderRadius: '12px',
                 padding: '12px 14px',
               }}>
-                <div style={{ color: '#f59e0b', fontFamily: 'JetBrains Mono, monospace', fontWeight: 900, fontSize: '22px', lineHeight: 1 }}>Top 8</div>
+                <div style={{ color: '#f59e0b', fontFamily: 'JetBrains Mono, monospace', fontWeight: 900, fontSize: '22px', lineHeight: 1 }}>{activeTab === 'MEN' || activeTab === 'WOMEN' ? 'Top 10' : 'Top 8'}</div>
                 <div style={{ color: '#777', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.8px', marginTop: '5px' }}>{lang === 'fr' ? 'Sur 12 mois' : 'Over 12 months'}</div>
               </div>
             </div>
@@ -2025,7 +2033,7 @@ export default function Classements() {
           {/* Tableau */}
           <GlassCard style={{ padding: '16px 0' }}>
             <div style={{ padding: '0 16px 12px', color: '#777', fontSize: '12px' }}>
-              Classement en direct : 8 meilleurs résultats du mois en cours et des 11 mois précédents{publishedText ? ` · dernière mise à jour le ${publishedText}` : ''}.
+              Classement en direct : 10 meilleurs résultats (Hommes et Dames, depuis décembre 2026 ; 8 pour le Mixte) du mois en cours et des 11 mois précédents{publishedText ? ` · dernière mise à jour le ${publishedText}` : ''}.
             </div>
             <RankingTable key={activeTab} division={activeTab} color={activeConfig.color} search={search} onCountChange={n => updateCount(activeTab, n)} />
           </GlassCard>
