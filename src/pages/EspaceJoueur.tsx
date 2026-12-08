@@ -490,7 +490,7 @@ function pairEligibilityFor(
 export default function EspaceJoueur() {
   useSeo({
     title: 'Espace Joueur MPL - Profil, Classements et Inscriptions',
-    description: 'Espace joueur Mauritius Padel League: datasheet personnelle, classement Top 8, tournois eligibles et preparation des inscriptions.',
+    description: 'Espace joueur Mauritius Padel League: datasheet personnelle, classement Top 10, tournois eligibles et preparation des inscriptions.',
     path: ROUTE_PATHS.PLAYER_SPACE,
   });
 
@@ -1241,10 +1241,10 @@ export default function EspaceJoueur() {
           <div className="hero-copy">
             <div className="eyebrow"><Sparkles size={14} /> Espace joueurs MPL</div>
             <h1>Joueurs</h1>
-            <p>Consulte le profil public d'un joueur : classement Top 8, divisions et tournois compatibles. Connecte-toi pour gérer ton propre profil et tes inscriptions.</p>
+            <p>Consulte le profil public d'un joueur : classement Top 10, divisions et tournois compatibles. Connecte-toi pour gérer ton propre profil et tes inscriptions.</p>
             <div className="hero-flow">
               <span><i /> Profil</span>
-              <span><i /> Top 8</span>
+              <span><i /> Top 10</span>
               <span><i /> Éligibilité</span>
               <span><i /> Inscription</span>
             </div>
@@ -1257,7 +1257,7 @@ export default function EspaceJoueur() {
             </div>
             <div>
               <span className="source-pill source-supabase">Classement</span>
-              <strong>Top 8</strong>
+              <strong>Top 10</strong>
               <small>meilleurs résultats sur 12 mois</small>
             </div>
           </div>
@@ -1641,7 +1641,7 @@ export default function EspaceJoueur() {
 
                 <div className="stat-grid">
                   <div><b>#{selectedProfile.bestRank}</b><span>Meilleur rang</span></div>
-                  <div><b>{formatNumber(selectedProfile.bestPoints)}</b><span>Points Top 8</span></div>
+                  <div><b>{formatNumber(selectedProfile.bestPoints)}</b><span>Points Top 10</span></div>
                   <div><b>{selectedProfile.rankings.length}</b><span>Divisions classées</span></div>
                   <div><b>{selectedProfile.played || 0}</b><span>Tournois joués (12 mois)</span></div>
                 </div>
