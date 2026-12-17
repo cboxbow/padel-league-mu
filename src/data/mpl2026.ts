@@ -444,8 +444,8 @@ export const MPL_TOURNAMENTS: Tournament[] = [
   {id:'t233f',name:'Studio by RM Azuri M500 (Dames)',club_id:'c11',club_name:'Studio by RM Azuri',date:'2026-12-19',region:'Est',category:'M500',division:'women',type:'WOMEN',status:'upcoming',max_teams:48},
   {id:'t235h',name:'RM Club Tamarin M50 (Hommes)',club_id:'c06',club_name:'RM Club Tamarin',date:'2026-12-20',region:'Ouest',category:'M50',division:'men',type:'MEN',status:'upcoming',max_teams:24},
   {id:'t235f',name:'RM Club Tamarin M50 (Dames)',club_id:'c06',club_name:'RM Club Tamarin',date:'2026-12-20',region:'Ouest',category:'M50',division:'women',type:'WOMEN',status:'upcoming',max_teams:24},
-  {id:'t236h',name:'Caña Beau Plan M250 (Hommes)',club_id:'c01',club_name:'Caña Beau Plan',date:'2026-12-15',region:'Nord',category:'M250',division:'men',type:'MEN',status:'upcoming',max_teams:32},
-  {id:'t236f',name:'Caña Beau Plan M250 (Dames)',club_id:'c01',club_name:'Caña Beau Plan',date:'2026-12-15',region:'Nord',category:'M250',division:'women',type:'WOMEN',status:'upcoming',max_teams:32},
+  {id:'t236h',name:'Caña Beau Plan M250 (Hommes)',club_id:'c01',club_name:'Caña Beau Plan',date:'2026-12-16',region:'Nord',category:'M250',division:'men',type:'MEN',status:'upcoming',max_teams:32},
+  {id:'t236f',name:'Caña Beau Plan M250 (Dames)',club_id:'c01',club_name:'Caña Beau Plan',date:'2026-12-16',region:'Nord',category:'M250',division:'women',type:'WOMEN',status:'upcoming',max_teams:32},
   {id:'t237h',name:'Club House Black River M250 (Hommes)',club_id:'c16',club_name:'Club House Black River',date:'2026-12-26',region:'Ouest',category:'M250',division:'men',type:'MEN',status:'upcoming',max_teams:32},
   {id:'t237f',name:'Club House Black River M250 (Dames)',club_id:'c16',club_name:'Club House Black River',date:'2026-12-26',region:'Ouest',category:'M250',division:'women',type:'WOMEN',status:'upcoming',max_teams:32}
 ];

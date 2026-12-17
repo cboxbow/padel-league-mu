@@ -431,8 +431,8 @@ VALUES
 ('t233f', 'Studio by RM Azuri M500 (Dames)', 'c11', 'Studio by RM Azuri', '2026-12-19', 'Est', 'M500', 'women', 'WOMEN', 'upcoming', 48, 3, 'ranking'),
 ('t235h', 'RM Club Tamarin M50 (Hommes)', 'c06', 'RM Club Tamarin', '2026-12-20', 'Ouest', 'M50', 'men', 'MEN', 'upcoming', 24, 2, 'registration'),
 ('t235f', 'RM Club Tamarin M50 (Dames)', 'c06', 'RM Club Tamarin', '2026-12-20', 'Ouest', 'M50', 'women', 'WOMEN', 'upcoming', 24, 2, 'registration'),
-('t236h', 'Caña Beau Plan M250 (Hommes)', 'c01', 'Caña Beau Plan', '2026-12-15', 'Nord', 'M250', 'men', 'MEN', 'upcoming', 32, 2, 'registration'),
-('t236f', 'Caña Beau Plan M250 (Dames)', 'c01', 'Caña Beau Plan', '2026-12-15', 'Nord', 'M250', 'women', 'WOMEN', 'upcoming', 32, 2, 'registration'),
+('t236h', 'Caña Beau Plan M250 (Hommes)', 'c01', 'Caña Beau Plan', '2026-12-16', 'Nord', 'M250', 'men', 'MEN', 'upcoming', 32, 2, 'registration'),
+('t236f', 'Caña Beau Plan M250 (Dames)', 'c01', 'Caña Beau Plan', '2026-12-16', 'Nord', 'M250', 'women', 'WOMEN', 'upcoming', 32, 2, 'registration'),
 ('t237h', 'Club House Black River M250 (Hommes)', 'c16', 'Club House Black River', '2026-12-26', 'Ouest', 'M250', 'men', 'MEN', 'upcoming', 32, 2, 'registration'),
 ('t237f', 'Club House Black River M250 (Dames)', 'c16', 'Club House Black River', '2026-12-26', 'Ouest', 'M250', 'women', 'WOMEN', 'upcoming', 32, 2, 'registration');
 
