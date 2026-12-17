@@ -1589,7 +1589,7 @@ function RankingTable({ division, color, search, onCountChange }: { division: Di
               }}>
                 {r.tournaments_played == null
                   ? <span title="Donnée non disponible">—</span>
-                  : `${Math.min(8, r.tournaments_played)}/${r.tournaments_played}`}
+                  : `${Math.min(topResultsCount(divKey, isoDateOnly(new Date())), r.tournaments_played)}/${r.tournaments_played}`}
               </span>
             </div>
 
