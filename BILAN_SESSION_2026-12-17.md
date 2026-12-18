@@ -1,17 +1,17 @@
-# MPL : point du dossier site 2026 au 17/12/2026
+# MPL : point du dossier site 2026 au 18/12/2026
 
-Point de reprise après la session du 15 au 17 décembre 2026. Il complète `BILAN_SESSION_2026-10-24.md` (architecture, hébergement, accès), qui reste valable sauf sur un point : **ce dossier est maintenant un dépôt git** (remote `https://github.com/cboxbow/padel-league-mu.git`, branche `main`).
+Point de reprise après la session du 15 au 18 décembre 2026 (créé le 17/12, mis à jour le 18/12 : nettoyage de doublons et statistiques des joueurs les plus actifs). Il complète `BILAN_SESSION_2026-10-24.md` (architecture, hébergement, accès), qui reste valable sauf sur un point : **ce dossier est maintenant un dépôt git** (remote `https://github.com/cboxbow/padel-league-mu.git`, branche `main`).
 
 > Aucun secret dans ce fichier. La clé `service_role` Supabase est passée **trois fois** dans la conversation (dont le 17/12). **À changer dans Supabase** (Project Settings > API Keys). Attention : réinitialiser le secret JWT change aussi la clé `anon`, donc le site doit être redéployé.
 
 ---
 
-## 1. État au 17/12/2026
+## 1. État au 18/12/2026
 
 | Élément | État |
 |---|---|
-| Base `tournaments` | 316 terminés, 64 annulés, 36 à venir |
-| Classement live | Lot `aaa77d24-fb92-468e-8b3f-90de0e9d1042`, calculé le 17/12 à 19h30 UTC, 1553 lignes (1549 avant) |
+| Base `tournaments` | 314 terminés, 64 annulés, 36 à venir (316 terminés avant la suppression des lignes parasites `t030h` et `t064` le 18/12) |
+| Classement live | Lot `51395849-e055-433c-8999-a6ac6c47ad7d`, calculé le 18/12 à 06h16 UTC, 1553 lignes (lot précédent du 17/12 : `aaa77d24-fb92-468e-8b3f-90de0e9d1042`) |
 | Badge « Retenus / joués » | Top 10 pour Hommes, Dames, Mixte depuis décembre 2026 ; Top 8 pour Junior |
 | Déploiement | Dernier commit `ae45f2a`, GitHub Action « Deploy to cPanel » réussie (53 s) |
 | Posters du site | Régénérés depuis la base (7 catégories), Caña M250 au 16/12 |
@@ -34,6 +34,15 @@ Commits poussés sur `main` pendant la session :
 - **17/12** : Caña Beau Plan M250, **20 paires Hommes (t236h) et 8 paires Dames (t236f)**, tournoi joué le **16/12** (le calendrier disait le 15/12 ; date confirmée par l'utilisateur). Les deux tournois sont passés en « completed ».
 - Scripts SQL : dossier `03 CLASSEMENTS & RESULTATS/2026/12 RESULTS DECEMBER/SQL IMPORT 15 DEC 2026` et `SQL IMPORT 17 DEC 2026`.
 
+### Nettoyage de doublons (18/12, script `SQL IMPORT 17 DEC 2026/2_nettoyage_doublons_oxygen_tb.sql`, exécuté dans Supabase)
+- **M50 Oxygen Moka Hommes** : les résultats (10 paires, 218 pts) étaient sur `t030h` (21/02) alors que la ligne du calendrier est `t250h` (20/02, date de l'Excel maître). Résultats rattachés à `t250h`, `t030h` supprimé.
+- **M250 Oxygen Moka Hommes** : résultats (8 paires, 729 pts) sur `t064` (ligne du 11/04) alors que le calendrier est `t065` (12/04). Résultats rattachés à `t065`, `t064` supprimé.
+- **Historique** : toutes les copies (`t031`, `t064` et les deux séries du fichier « RANKINGS 17 august ») supprimées, puis historique regénéré en miroir de `tournament_results` pour `t250h` et `t065`.
+- **M500 Terres Brunes Hommes du 11/07** : 4 lignes en doublon (fichier Excel) supprimées, les 27 paires du PDF (`t125h`) restent.
+- Le classement live dédoublonnait déjà ces cas : aucun point n'a changé après le nouveau calcul (Martina Hola Hommes : 7 tournois, 158 pts).
+- Le script initial a échoué une fois sur un type de colonne (`tournament_results.id` est du texte, `historical_tournament_results.id` est un uuid, d'où `r.id::uuid`). Tout avait été annulé.
+- Piège connu : les tournois Mixte existent souvent en double dans l'historique, avec les catégories « M500 » et « MIXED ». Le site les fusionne (clé date, division, club, sans catégorie). Ne pas compter par catégorie.
+
 ### Calendrier
 - Comparé à `CALENDRIER MPL 2026.xlsx` (onglet DATABASE, rouge = non joué, donc annulé) et corrigé : annulations, changements de date, nouveau M250 Urban GB (t267).
 - 4 tableaux Dames absents de l'Excel annulés ; 30 puis 9 tournois passés au statut « completed » ; t172f et t173f annulés.
@@ -44,6 +53,21 @@ Commits poussés sur `main` pendant la session :
 
 ### Classement live
 - Recalcul lancé par l'utilisateur dans son terminal après l'import de Caña. Les vainqueurs du M250 montent : Thibaut Vol 50e (1750 pts), Kevin Boyer 79e (1043 pts), Tippi Dalle-Grave 24e en Dames (1013 pts).
+
+### Statistiques 2026 : joueurs ayant disputé le plus de tournois (au 18/12/2026)
+Comptés comme le site : un tournoi = date + division + club, tournois distincts, nom normalisé (les homonymes seraient fusionnés).
+
+| Classement | 1er | 2e | 3e |
+|---|---|---|---|
+| Hommes | Andry Ah Choon, 51 | Axel Demontoux, 38 | Guillaume Cassadin, 37 |
+| Dames | Martina Hola, 21 | Laisa Ah Choon, 20 | Cayla Bezuidenhout, 19 |
+| Mixte | Emma Armand, Emmanuel Perrault, Clea Mamet, 10 chacun | Cayla Bezuidenhout, Tippi Dalle-Grave, Ekaterina Lyzhnikova, 7 chacune | |
+
+Général, toutes divisions réunies : Andry Ah Choon 51 ; Guillaume Cassadin 39 ; Axel Demontoux 38 ; Jake Lam Hau Ching 37 ; William Garcia 36 ; puis à 35 Coline Aumard (16 en Hommes, 13 en Dames, 6 en Mixte), Julien Bee, Leo Pellas et Kevin Boyer (en Hommes).
+
+- 190 tournois Hommes et 75 tournois Dames ont des résultats : le palmarès Dames dépend des tableaux encore manquants.
+- Le classement live (12 mois) donne 51 pour Andry Ah Choon, 20 pour Martina Hola et Laisa Ah Choon, 18 pour Cayla Bezuidenhout. Les chiffres Dames ci-dessus dépassent le live de 1 pour plusieurs joueuses ; cause non cherchée.
+- 27 joueuses classées en Dames apparaissent aussi dans le tableau Hommes (Coline Aumard 16, Martina Hola 7, Magaly Schaffo 6, Cayla Bezuidenhout 5, Pamela Jugdarree 4). Ce sont de vrais tournois joués en tableau Hommes (souvent des événements sans tableau Dames ce jour-là), pas des erreurs de division.
 
 ---
 
@@ -84,3 +108,4 @@ La clé se colle **au prompt**, jamais entre les guillemets ni dans le chat.
 4. **Posters** : Azuri garde « 5 DECEMBER JUNIOR » (rouge dans l'Excel, non annulé en base) ; Club House garde le 26/12 M250 ; Energia garde le 3/10 M50 ; le pied du poster Caña indique encore « MONT ROCHER » ; deux lignes douteuses sur le poster M50 du site (21 mars Club House et 21 mars Isla).
 5. **Noms de joueurs** à harmoniser : Iovino/Lovino, Charoux, Payet, Rohnacher, Pertersen ; 3 cas à vérifier sur PDF (Paucot/Sinna, Cornette, Waller/Jaffrennou).
 6. Après chaque nouvel import : relancer le calcul du classement live.
+7. Autres doublons éventuels : le M250 Oxygen Moka et le M50 Oxygen Moka sont nettoyés, mais je n'ai pas relancé de balayage complet de `historical_tournament_results` (un balayage rapide du 18/12 n'a trouvé que ces 3 cas, avec les dates décalées d'un jour entre le fichier « RANKINGS 17 august » et le calendrier).
