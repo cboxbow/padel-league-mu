@@ -75,7 +75,9 @@ jobs:
             echo "::error::divisions : liste de men, women, mixed, junior separees par des virgules."
             exit 1
           fi
-          echo "Mode : $MODE | divisions : ${DIVISIONS:-toutes} | date : ${DATE_REFERENCE:-aujourd'hui (Maurice)}"
+          DATE_TXT="$DATE_REFERENCE"
+          [ -n "$DATE_TXT" ] || DATE_TXT="aujourd'hui (Maurice)"
+          echo "Mode : $MODE | divisions : ${DIVISIONS:-toutes} | date : $DATE_TXT"
 
       - name: Recuperer le depot
         uses: actions/checkout@v4
@@ -83,7 +85,7 @@ jobs:
       - name: Installer Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Installer les dependances
