@@ -102,6 +102,8 @@ jobs:
           RANKING_TODAY: ${{ inputs.date_reference }}
         run: |
           mkdir -p recalcul
+          # Meme nettoyage que le site (src/lib/supabase.ts) : sans "/" final ni "/rest/v1".
+          VITE_SUPABASE_URL="$(printf %s "$VITE_SUPABASE_URL" | tr -d "[:space:]")"; VITE_SUPABASE_URL="${VITE_SUPABASE_URL%/}"; VITE_SUPABASE_URL="${VITE_SUPABASE_URL%/rest/v1}"; export VITE_SUPABASE_URL
           [ -n "$RANKING_TODAY" ] || unset RANKING_TODAY
           [ -n "$RANKING_DIVISIONS" ] || unset RANKING_DIVISIONS
           node scripts/recalculate-rankings-from-results.cjs 2>&1 | tee recalcul/journal.txt
@@ -116,6 +118,8 @@ jobs:
           RANKING_TODAY: ${{ inputs.date_reference }}
         run: |
           mkdir -p recalcul
+          # Meme nettoyage que le site (src/lib/supabase.ts) : sans "/" final ni "/rest/v1".
+          SUPABASE_URL="$(printf %s "$SUPABASE_URL" | tr -d "[:space:]")"; SUPABASE_URL="${SUPABASE_URL%/}"; SUPABASE_URL="${SUPABASE_URL%/rest/v1}"; export SUPABASE_URL
           [ -n "$RANKING_TODAY" ] || unset RANKING_TODAY
           [ -n "$RANKING_DIVISIONS" ] || unset RANKING_DIVISIONS
           node scripts/recalculate-rankings-from-results.cjs 2>&1 | tee recalcul/journal.txt
