@@ -1,0 +1,151 @@
+name: Recalculer le classement live
+
+# Lance scripts/recalculate-rankings-from-results.cjs, le meme script que la
+# procedure du terminal (BILAN_SESSION_2026-12-17), depuis GitHub :
+# Actions -> "Recalculer le classement live" -> Run workflow.
+#   - mode "simulation" : DRY_RUN=1, cle publique, rien n'est ecrit en base ;
+#     la liste des changements est dans le journal et dans le resume.
+#   - mode "publication" : ecrit le classement live ; demande de taper
+#     RECALCULER et le secret SUPABASE_SERVICE_ROLE_KEY (Settings -> Secrets
+#     and variables -> Actions). La cle ne passe ni dans le terminal ni dans
+#     une conversation.
+# Seules les personnes ayant un acces en ecriture au depot peuvent le lancer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "simulation (rien n'est ecrit) ou publication (ecrit le classement live)"
+        type: choice
+        options:
+          - simulation
+          - publication
+        default: simulation
+      confirmation:
+        description: "Pour publier : taper RECALCULER"
+        type: string
+        default: ""
+      divisions:
+        description: "Divisions (ex. men,women). Vide = toutes (men, women, mixed, junior)"
+        type: string
+        default: ""
+      date_reference:
+        description: "Date du calcul AAAA-MM-JJ (RANKING_TODAY). Vide = aujourd'hui, heure de Maurice"
+        type: string
+        default: ""
+
+# Un seul recalcul a la fois ; un nouveau lancement attend la fin du precedent.
+concurrency:
+  group: recalculate-rankings
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  recalculate:
+    name: Classement live (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Verifier les parametres
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          DIVISIONS: ${{ inputs.divisions }}
+          DATE_REFERENCE: ${{ inputs.date_reference }}
+          HAS_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        run: |
+          if [ "$MODE" = "publication" ]; then
+            if [ "$CONFIRMATION" != "RECALCULER" ]; then
+              echo "::error::Publication refusee : taper RECALCULER dans le champ confirmation."
+              exit 1
+            fi
+            if [ "$HAS_SERVICE_KEY" != "true" ]; then
+              echo "::error::Secret SUPABASE_SERVICE_ROLE_KEY absent (Settings -> Secrets and variables -> Actions)."
+              exit 1
+            fi
+          fi
+          if [ -n "$DATE_REFERENCE" ] && ! echo "$DATE_REFERENCE" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+            echo "::error::date_reference doit etre au format AAAA-MM-JJ."
+            exit 1
+          fi
+          if [ -n "$DIVISIONS" ] && ! echo "$DIVISIONS" | grep -Eq '^ *(men|women|mixed|junior)( *, *(men|women|mixed|junior))* *$'; then
+            echo "::error::divisions : liste de men, women, mixed, junior separees par des virgules."
+            exit 1
+          fi
+          echo "Mode : $MODE | divisions : ${DIVISIONS:-toutes} | date : ${DATE_REFERENCE:-aujourd'hui (Maurice)}"
+
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Installer les dependances
+        run: npm ci --no-audit --no-fund
+
+      - name: Simulation (rien n'est ecrit)
+        if: inputs.mode == 'simulation'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          DRY_RUN: "1"
+          DRY_RUN_OUT: recalcul/simulation.json
+          RANKING_DIVISIONS: ${{ inputs.divisions }}
+          RANKING_TODAY: ${{ inputs.date_reference }}
+        run: |
+          mkdir -p recalcul
+          [ -n "$RANKING_TODAY" ] || unset RANKING_TODAY
+          [ -n "$RANKING_DIVISIONS" ] || unset RANKING_DIVISIONS
+          node scripts/recalculate-rankings-from-results.cjs 2>&1 | tee recalcul/journal.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: Publication du classement live
+        if: inputs.mode == 'publication'
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RANKING_DIVISIONS: ${{ inputs.divisions }}
+          RANKING_TODAY: ${{ inputs.date_reference }}
+        run: |
+          mkdir -p recalcul
+          [ -n "$RANKING_TODAY" ] || unset RANKING_TODAY
+          [ -n "$RANKING_DIVISIONS" ] || unset RANKING_DIVISIONS
+          node scripts/recalculate-rankings-from-results.cjs 2>&1 | tee recalcul/journal.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: Resume
+        if: always()
+        run: |
+          {
+            echo "## Classement live : ${{ inputs.mode }}"
+            echo ""
+            echo "Divisions : ${{ inputs.divisions || 'toutes' }} - date : ${{ inputs.date_reference || 'aujourd''hui (Maurice)' }}"
+            echo ""
+            if [ -f recalcul/journal.txt ]; then
+              echo '```'
+              grep -E '^(OK:|DRY_RUN:|ECHEC|Error|[0-9]/5 )' recalcul/journal.txt || true
+              echo '```'
+              echo ""
+              echo "Changements (100 premiers) :"
+              echo '```'
+              grep -E '^(men|women|mixed|junior) \|' recalcul/journal.txt | head -100 || true
+              echo '```'
+            else
+              echo "Le calcul n'a pas demarre (voir l'etape en erreur)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserver le journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recalcul-classement-${{ inputs.mode }}-${{ github.run_number }}
+          path: recalcul/
+          if-no-files-found: ignore
+          retention-days: 30
