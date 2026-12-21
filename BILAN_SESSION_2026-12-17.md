@@ -1,8 +1,24 @@
-# MPL : point du dossier site 2026 au 18/12/2026
+# MPL : point du dossier site 2026 au 20/12/2026
 
-Point de reprise après la session du 15 au 18 décembre 2026 (créé le 17/12, mis à jour le 18/12 : nettoyage de doublons et statistiques des joueurs les plus actifs). Il complète `BILAN_SESSION_2026-10-24.md` (architecture, hébergement, accès), qui reste valable sauf sur un point : **ce dossier est maintenant un dépôt git** (remote `https://github.com/cboxbow/padel-league-mu.git`, branche `main`).
+Point de reprise après la session du 15 au 18 décembre 2026 (créé le 17/12, mis à jour le 18/12 : nettoyage de doublons et statistiques des joueurs les plus actifs ; mis à jour le 20/12 depuis le laptop : import Azuri, action GitHub de recalcul, classement live republié, voir section 0). Il complète `BILAN_SESSION_2026-10-24.md` (architecture, hébergement, accès), qui reste valable sauf sur un point : **ce dossier est maintenant un dépôt git** (remote `https://github.com/cboxbow/padel-league-mu.git`, branche `main`).
 
-> Aucun secret dans ce fichier. La clé `service_role` Supabase est passée **trois fois** dans la conversation (dont le 17/12). **À changer dans Supabase** (Project Settings > API Keys). Attention : réinitialiser le secret JWT change aussi la clé `anon`, donc le site doit être redéployé.
+> Aucun secret dans ce fichier. La clé `service_role` Supabase est passée **plusieurs fois** dans la conversation (dont le 17/12, et réutilisée le 20/12 pour publier le classement). **Toujours pas changée au 20/12.** **À changer dans Supabase** (Project Settings > API Keys). Attention : réinitialiser le secret JWT change aussi la clé `anon`, donc le site doit être redéployé.
+
+---
+
+## 0. Session du 20/12/2026 (laptop) — on s'arrête là pour aujourd'hui
+
+| Élément | État au 20/12 au soir |
+|---|---|
+| M500 Studio by RM Azuri (18-19/12) | **Importé** : t233h 32 lignes (6566 pts), t233f 7 lignes (1450 pts), tournois passés en « completed ». Script : `03 CLASSEMENTS & RESULTATS/2026/12 RESULTS DECEMBER/SQL IMPORT 20 DEC 2026/1_import_azuri_m500_19dec.sql` |
+| Classement live | **Republié le 20/12** (date de calcul 20/12, période 01/01 → 20/12/2026), lot `31df9d80-aa12-4d0f-be08-d5e41c043e14`, 1557 joueurs (Hommes 990), 7228 détails. Vérifié sur padelleague.mu : « Dernière mise à jour : 20 déc. 2026 » |
+| Effet Azuri (exemples) | Hommes : Legros #12 → #9 (4443), D. Raffray #17 → #15, E. Couacaud #52 → #40, M. Bezandry #110 → #81. Dames : Giraud #1 6070 → 6200, Koenig 5175 → 5425. Nouveaux joueurs : Sébastien Louis Blazquez, Florent Toulet, Alexis Tempe, Robin Tempe (aucune fusion faite) |
+| Action GitHub « Recalculer le classement live » | **En place** (`.github/workflows/recalculate-rankings.yml`). Mode simulation testé OK (run #3). Mode publication : **attend le secret `SUPABASE_SERVICE_ROLE_KEY`** (pas encore ajouté). Mode d'emploi : `WEB OFFICIAL MPL/RECALCUL_CLASSEMENT_DEPUIS_GITHUB.md` |
+| Publication du 20/12 | Faite en local (même script, version `main`) avec l'ancienne clé, à la demande de l'utilisateur, en attendant le changement de clé |
+
+Commits du 20/12 sur `main` : `d5228bd` (action de recalcul), `b38505f` (apostrophe qui cassait l'étape de vérification, Node 22), `10e2190` (l'URL Supabase du secret `VITE_SUPABASE_URL` contient `/rest/v1` : l'action la nettoie comme le site).
+
+**Encore sans résultats (19-20/12)** : t229h/f Isla M100, t230h/f Moka Rangers M50, t232 RM GB M25, t231h/f Oxygen M250, t235h/f Tamarin M50. Après leur import : relancer le classement live (action GitHub, simulation puis publication).
 
 ---
 
@@ -78,7 +94,11 @@ Général, toutes divisions réunies : Andry Ah Choon 51 ; Guillaume Cassadin 39
 2. L'exécuter dans l'éditeur SQL Supabase (`https://supabase.com/dashboard/project/ooeusylgxnncyuluakwa/sql/new`). Bouton « Run without RLS » pour la table temporaire. Une erreur annule tout le script.
 3. Vérifier les compteurs en base.
 
-### Recalculer le classement live (par l'utilisateur, jamais par Claude)
+### Recalculer le classement live
+
+**Méthode recommandée depuis le 20/12 : l'action GitHub.** github.com/cboxbow/padel-league-mu → Actions → « Recalculer le classement live » → Run workflow. D'abord `simulation` (n'écrit rien, liste les changements dans le résumé), puis `publication` en tapant `RECALCULER` dans « confirmation ». La publication exige le secret de dépôt `SUPABASE_SERVICE_ROLE_KEY` (Settings → Secrets and variables → Actions). Champs optionnels : divisions (`men,women,mixed,junior`) et date de calcul (`AAAA-MM-JJ`).
+
+Méthode manuelle (poste du bureau), toujours valable :
 ```powershell
 cd "D:\MEGA\PADEL LEAGUE\02 TOURNOIS\2026\DESIGN PADEL LEAGUE\WEB OFFICIAL MPL\galerie_rls_401_fix\galerie_rls_401_fix"
 $env:SUPABASE_SERVICE_ROLE_KEY = Read-Host "Cle"
@@ -102,7 +122,9 @@ La clé se colle **au prompt**, jamais entre les guillemets ni dans le chat.
 
 ## 5. À faire
 
-1. **Changer la clé `service_role`** dans Supabase (puis redéployer si le secret JWT est réinitialisé).
+1. **Changer la clé `service_role`** dans Supabase (puis redéployer si le secret JWT est réinitialisé), **puis l'ajouter comme secret GitHub `SUPABASE_SERVICE_ROLE_KEY`** (et mettre à jour `VITE_SUPABASE_ANON_KEY` si la clé anon change).
+1b. **Importer les résultats du week-end 19-20/12** (Isla M100, Moka Rangers M50, RM GB M25, Oxygen M250, Tamarin M50), puis relancer le classement live.
+1c. Vérifier si les 4 nouveaux noms de l'Azuri (Blazquez, Toulet, A. et R. Tempe) correspondent à des joueurs existants sous une autre orthographe.
 2. **Tableaux Dames à confirmer avec les clubs** : 14 tableaux anciens (août à octobre), et récents : t206f SPARC M25 (08/11), t207f Hennessy M100 (15/11), t210f Urban BR M50 (21/11), t212h RM Tamarin M25 H (22/11), t214f Club House M250 (28/11), t217f Moka M25 (28/11), t224f Labourdonnais M100 D (12/12), t227f SPARC M50 D (12/12), t234h Terres Brunes M100 H (12/12).
 3. **Questions ouvertes** : Urban GB M100 Dames du 21/11 (l'Excel dit Hommes et Dames, la base seulement Hommes, t211) ; Oxygen M100 du 15/03 en rouge dans l'Excel mais terminé avec résultats en base.
 4. **Posters** : Azuri garde « 5 DECEMBER JUNIOR » (rouge dans l'Excel, non annulé en base) ; Club House garde le 26/12 M250 ; Energia garde le 3/10 M50 ; le pied du poster Caña indique encore « MONT ROCHER » ; deux lignes douteuses sur le poster M50 du site (21 mars Club House et 21 mars Isla).
