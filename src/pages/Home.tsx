@@ -9,6 +9,7 @@ import { ROUTE_PATHS, MPL_STATS, CATEGORY_CONFIG, REGION_CONFIG } from '@/lib/in
 import { useSeo } from '@/hooks/useSeo';
 import { useClubs } from '@/hooks/useData';
 import type { TournamentCategory, Region } from '@/lib/index';
+import { MajorsShowcase2027 } from '@/pages/home/MajorsShowcase2027';
 import { Season2027 } from '@/pages/home/Season2027';
 import HomeActivity from '@/pages/home/HomeActivity';
 import { HolidayHero2027 } from '@/components/holiday/HolidayHero2027';
@@ -449,6 +450,7 @@ export default function Home() {
       {/* Édition festive temporaire : src/config/holidayHero2027.ts */}
       {holiday === 'off' ? <HeroSection /> : <HolidayHero2027 phase={holiday} />}
       <HomeActivity />
+      <MajorsShowcase2027 />
       <Season2027 />
       <LeaguePreview />
       <RegionsPreview />

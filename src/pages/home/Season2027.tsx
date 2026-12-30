@@ -1,6 +1,5 @@
 import { useMemo, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Calendar, ChevronRight, Star, Sparkles, Users, Clock, ListOrdered } from 'lucide-react';
 import { GlassCard } from '@/components/Layout';
 import { DotWaveBackground } from '@/components/DotWaveBackground';
@@ -129,7 +128,7 @@ export function Season2027() {
         </p>
 
         {/* ── Coup d'envoi + nouveautés ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '20px', marginBottom: '56px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '20px' }}>
           <GlassCard style={{ padding: '28px', alignSelf: 'start', border: '1px solid rgba(74,213,105,0.3)', background: 'linear-gradient(160deg, rgba(74,213,105,0.08), rgba(255,255,255,0.02))' }}>
             <div style={{ ...sectionTitle, color: '#4ad569', margin: '0 0 14px' }}>
               <Calendar size={14} /> {fr ? 'Coup d’envoi' : 'Kick-off'}
@@ -184,46 +183,6 @@ export function Season2027() {
               </GlassCard>
             ))}
           </div>
-        </div>
-
-        {/* ── Temps forts : M1000 + M1500 ── */}
-        <div style={sectionTitle}>
-          <Star size={13} color="#facc15" />
-          {fr ? `Les ${majors.length} temps forts de l’année` : `The ${majors.length} highlights of the year`}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: '12px' }}>
-          {majors.map((e, i) => {
-            const c = CAT_COLOR[e.category];
-            const isMasters = e.category === 'M1500';
-            return (
-              <motion.div
-                key={e.id}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ delay: Math.min(i * 0.04, 0.4) }}
-                onClick={() => nav(`${ROUTE_PATHS.CALENDAR}?weekend=${e.end_date ?? e.date}`)}
-                title={fr ? 'Voir ce week-end dans le calendrier' : 'See this weekend in the calendar'}
-                role="link"
-              >
-                <GlassCard
-                  style={{
-                  padding: '16px', height: '100%', boxSizing: 'border-box', cursor: 'pointer',
-                  border: `1px solid ${c}${isMasters ? '66' : '33'}`,
-                  background: isMasters ? `linear-gradient(160deg, ${c}1f, rgba(255,255,255,0.02))` : undefined,
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <span style={{ color: c, background: `${c}1c`, border: `1px solid ${c}55`, borderRadius: '6px', padding: '2px 8px', fontSize: '11px', fontWeight: 900 }}>
-                      {isMasters ? `★ ${e.label}` : e.label}
-                    </span>
-                    <span style={{ color: REGION_CONFIG[e.region as Region]?.color ?? '#888', fontSize: '11px', fontWeight: 600 }}>{e.region}</span>
-                  </div>
-                  <div style={{ color: 'white', fontWeight: 800, fontSize: '16px' }}>{dayRange(e, lang)}</div>
-                  <div style={{ color: '#9a9a9a', fontSize: '12px', marginTop: '4px', lineHeight: 1.4 }}>{e.club}</div>
-                </GlassCard>
-              </motion.div>
-            );
-          })}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '36px' }}>
