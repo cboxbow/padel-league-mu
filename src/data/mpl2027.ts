@@ -1,6 +1,6 @@
 // MPL 2027 — FICHIER GÉNÉRÉ, ne pas modifier à la main.
 // Source : MPL_2027_CALENDRIER_V5.csv (calendrier officiel du 27 novembre 2026 — V5)
-// Généré le 2026-12-20 par scripts/build-2027-calendar.cjs
+// Généré le 2026-12-30 par scripts/build-2027-calendar.cjs
 // 17 clubs · 238 épreuves calendrier · 379 tableaux affichables
 // Saison 2027-01-09 → 2027-12-19
 
@@ -29,7 +29,7 @@ export const MPL_SEASON = 2027;
 export const MPL_CALENDAR_VERSION = 'V5';
 export const MPL_EVENT_COUNT = 238;
 /** Calendrier mis à jour le (date la plus récente des notes du CSV) */
-export const MPL_CALENDAR_UPDATED = '2026-12-20';
+export const MPL_CALENDAR_UPDATED = '2026-12-30';
 /** Première et dernière journée de la saison */
 export const MPL_SEASON_START = '2027-01-09';
 export const MPL_SEASON_END = '2027-12-19';
@@ -222,8 +222,7 @@ export const MPL_TOURNAMENTS: Tournament[] = [
   {club_id:'c12',club_name:'Isla Padel Grand Baie',date:'2027-06-12',region:'Nord',status:'upcoming',event_id:'ISL-M50-1',days:'SAMEDI',format:'HOMMES',id:'ISL-M50-1-H',name:'Isla Padel Grand Baie M50 (Hommes)',category:'M50',division:'men',type:'MEN',max_teams:24},
   {club_id:'c18',club_name:'Moka Rangers',date:'2027-06-12',region:'Centre',status:'upcoming',event_id:'MOK-M25-1',days:'SAMEDI',format:'HOMMES / DAMES',id:'MOK-M25-1-H',name:'Moka Rangers M25 (Hommes)',category:'M25',division:'men',type:'MEN',max_teams:16},
   {club_id:'c18',club_name:'Moka Rangers',date:'2027-06-12',region:'Centre',status:'upcoming',event_id:'MOK-M25-1',days:'SAMEDI',format:'HOMMES / DAMES',id:'MOK-M25-1-D',name:'Moka Rangers M25 (Dames)',category:'M25',division:'women',type:'WOMEN',max_teams:16},
-  {club_id:'c10',club_name:'Port Chambly',date:'2027-06-12',region:'Centre',status:'upcoming',event_id:'RPC-M250-1',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M250-1-H',name:'Port Chambly M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
-  {club_id:'c10',club_name:'Port Chambly',date:'2027-06-12',region:'Centre',status:'upcoming',event_id:'RPC-M250-1',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M250-1-D',name:'Port Chambly M250 (Dames)',category:'M250',division:'women',type:'WOMEN',max_teams:32},
+  {club_id:'c10',club_name:'Port Chambly',date:'2027-06-12',region:'Centre',status:'upcoming',event_id:'RPC-M250-1',days:'SAMEDI',format:'HOMMES',id:'RPC-M250-1-H',name:'Port Chambly M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
   {club_id:'c06',club_name:'RM Club Tamarin',date:'2027-06-12',region:'Ouest',status:'upcoming',event_id:'RMT-M50-2',days:'SAMEDI',format:'HOMMES',id:'RMT-M50-2-H',name:'RM Club Tamarin M50 (Hommes)',category:'M50',division:'men',type:'MEN',max_teams:24},
   {club_id:'c13',club_name:'Terres Brunes Tamarin',date:'2027-06-12',region:'Ouest',status:'upcoming',event_id:'TBT-M250-1',days:'SAMEDI',format:'HOMMES',id:'TBT-M250-1-H',name:'Terres Brunes Tamarin M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
   {club_id:'c01',club_name:'Caña Beau Plan',date:'2027-06-19',region:'Nord',status:'upcoming',event_id:'CAN-M250-2',days:'SAMEDI',format:'HOMMES',id:'CAN-M250-2-H',name:'Caña Beau Plan M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
@@ -289,8 +288,7 @@ export const MPL_TOURNAMENTS: Tournament[] = [
   {club_id:'c01',club_name:'Caña Beau Plan',date:'2027-08-14',region:'Nord',status:'upcoming',event_id:'CAN-M25-3',days:'SAMEDI',format:'HOMMES / DAMES',id:'CAN-M25-3-H',name:'Caña Beau Plan M25 (Hommes)',category:'M25',division:'men',type:'MEN',max_teams:16},
   {club_id:'c01',club_name:'Caña Beau Plan',date:'2027-08-14',region:'Nord',status:'upcoming',event_id:'CAN-M25-3',days:'SAMEDI',format:'HOMMES / DAMES',id:'CAN-M25-3-D',name:'Caña Beau Plan M25 (Dames)',category:'M25',division:'women',type:'WOMEN',max_teams:16},
   {club_id:'c17',club_name:'Energia Pte aux Canonniers',date:'2027-08-14',region:'Nord',status:'upcoming',event_id:'ENE-MIXTE500-1',days:'SAMEDI',format:'MIXTE',id:'ENE-MIXTE500-1',name:'Energia Pte aux Canonniers Mixte 500',category:'MIXED',division:'mixed',type:'MIXED',max_teams:24,level:'500'},
-  {club_id:'c10',club_name:'Port Chambly',date:'2027-08-14',region:'Centre',status:'upcoming',event_id:'RPC-M100-1',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M100-1-H',name:'Port Chambly M100 (Hommes)',category:'M100',division:'men',type:'MEN',max_teams:32},
-  {club_id:'c10',club_name:'Port Chambly',date:'2027-08-14',region:'Centre',status:'upcoming',event_id:'RPC-M100-1',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M100-1-D',name:'Port Chambly M100 (Dames)',category:'M100',division:'women',type:'WOMEN',max_teams:32},
+  {club_id:'c10',club_name:'Port Chambly',date:'2027-08-14',region:'Centre',status:'upcoming',event_id:'RPC-M100-1',days:'SAMEDI',format:'HOMMES',id:'RPC-M100-1-H',name:'Port Chambly M100 (Hommes)',category:'M100',division:'men',type:'MEN',max_teams:32},
   {club_id:'c06',club_name:'RM Club Tamarin',date:'2027-08-14',region:'Ouest',status:'upcoming',event_id:'RMT-M250-3',days:'SAMEDI',format:'HOMMES / DAMES',id:'RMT-M250-3-H',name:'RM Club Tamarin M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
   {club_id:'c06',club_name:'RM Club Tamarin',date:'2027-08-14',region:'Ouest',status:'upcoming',event_id:'RMT-M250-3',days:'SAMEDI',format:'HOMMES / DAMES',id:'RMT-M250-3-D',name:'RM Club Tamarin M250 (Dames)',category:'M250',division:'women',type:'WOMEN',max_teams:32},
   {club_id:'c13',club_name:'Terres Brunes Tamarin',date:'2027-08-14',region:'Ouest',status:'upcoming',event_id:'TBT-M50-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'TBT-M50-2-H',name:'Terres Brunes Tamarin M50 (Hommes)',category:'M50',division:'men',type:'MEN',max_teams:24},
@@ -313,7 +311,8 @@ export const MPL_TOURNAMENTS: Tournament[] = [
   {club_id:'c14',club_name:'Mont Choisy',date:'2027-08-28',region:'Nord',status:'upcoming',event_id:'MCH-M100-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'MCH-M100-2-H',name:'Mont Choisy M100 (Hommes)',category:'M100',division:'men',type:'MEN',max_teams:32},
   {club_id:'c14',club_name:'Mont Choisy',date:'2027-08-28',region:'Nord',status:'upcoming',event_id:'MCH-M100-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'MCH-M100-2-D',name:'Mont Choisy M100 (Dames)',category:'M100',division:'women',type:'WOMEN',max_teams:32},
   {club_id:'c01',club_name:'Caña Beau Plan',date:'2027-09-04',region:'Nord',status:'upcoming',event_id:'CAN-MIXTE250-1',days:'SAMEDI',format:'MIXTE',id:'CAN-MIXTE250-1',name:'Caña Beau Plan Mixte 250',category:'MIXED',division:'mixed',type:'MIXED',max_teams:24,level:'250'},
-  {club_id:'c10',club_name:'Port Chambly',date:'2027-09-04',region:'Centre',status:'upcoming',event_id:'RPC-M250-2',days:'SAMEDI',format:'HOMMES',id:'RPC-M250-2-H',name:'Port Chambly M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
+  {club_id:'c10',club_name:'Port Chambly',date:'2027-09-04',region:'Centre',status:'upcoming',event_id:'RPC-M250-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M250-2-H',name:'Port Chambly M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
+  {club_id:'c10',club_name:'Port Chambly',date:'2027-09-04',region:'Centre',status:'upcoming',event_id:'RPC-M250-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M250-2-D',name:'Port Chambly M250 (Dames)',category:'M250',division:'women',type:'WOMEN',max_teams:32},
   {club_id:'c19',club_name:'Rêve Padel Club',date:'2027-09-04',region:'Nord',status:'upcoming',event_id:'REV-M500-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'REV-M500-2-H',name:'Rêve Padel Club M500 (Hommes)',category:'M500',division:'men',type:'MEN',max_teams:48},
   {club_id:'c19',club_name:'Rêve Padel Club',date:'2027-09-04',region:'Nord',status:'upcoming',event_id:'REV-M500-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'REV-M500-2-D',name:'Rêve Padel Club M500 (Dames)',category:'M500',division:'women',type:'WOMEN',max_teams:48},
   {club_id:'c08',club_name:'RM Club Grand Baie',date:'2027-09-04',region:'Nord',status:'upcoming',event_id:'RGB-M50-3',days:'SAMEDI',format:'HOMMES / DAMES',id:'RGB-M50-3-H',name:'RM Club Grand Baie M50 (Hommes)',category:'M50',division:'men',type:'MEN',max_teams:24},
@@ -410,7 +409,8 @@ export const MPL_TOURNAMENTS: Tournament[] = [
   {club_id:'c17',club_name:'Energia Pte aux Canonniers',date:'2027-11-27',region:'Nord',status:'upcoming',event_id:'ENE-M25-2',days:'SAMEDI',format:'HOMMES',id:'ENE-M25-2-H',name:'Energia Pte aux Canonniers M25 (Hommes)',category:'M25',division:'men',type:'MEN',max_teams:16},
   {club_id:'c18',club_name:'Moka Rangers',date:'2027-11-27',region:'Centre',status:'upcoming',event_id:'MOK-M250-2',days:'SAMEDI',format:'HOMMES',id:'MOK-M250-2-H',name:'Moka Rangers M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
   {club_id:'c11',club_name:'Oxygen Azuri',date:'2027-11-27',region:'Est',status:'upcoming',event_id:'AZU-M50-2',days:'SAMEDI',format:'HOMMES',id:'AZU-M50-2-H',name:'Oxygen Azuri M50 (Hommes)',category:'M50',division:'men',type:'MEN',max_teams:24},
-  {club_id:'c10',club_name:'Port Chambly',date:'2027-11-27',region:'Centre',status:'upcoming',event_id:'RPC-M100-2',days:'SAMEDI',format:'HOMMES',id:'RPC-M100-2-H',name:'Port Chambly M100 (Hommes)',category:'M100',division:'men',type:'MEN',max_teams:32},
+  {club_id:'c10',club_name:'Port Chambly',date:'2027-11-27',region:'Centre',status:'upcoming',event_id:'RPC-M100-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M100-2-H',name:'Port Chambly M100 (Hommes)',category:'M100',division:'men',type:'MEN',max_teams:32},
+  {club_id:'c10',club_name:'Port Chambly',date:'2027-11-27',region:'Centre',status:'upcoming',event_id:'RPC-M100-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'RPC-M100-2-D',name:'Port Chambly M100 (Dames)',category:'M100',division:'women',type:'WOMEN',max_teams:32},
   {club_id:'c05',club_name:'SPARC Cascavelle',date:'2027-11-27',region:'Ouest',status:'upcoming',event_id:'SPA-M250-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'SPA-M250-2-H',name:'SPARC Cascavelle M250 (Hommes)',category:'M250',division:'men',type:'MEN',max_teams:32},
   {club_id:'c05',club_name:'SPARC Cascavelle',date:'2027-11-27',region:'Ouest',status:'upcoming',event_id:'SPA-M250-2',days:'SAMEDI',format:'HOMMES / DAMES',id:'SPA-M250-2-D',name:'SPARC Cascavelle M250 (Dames)',category:'M250',division:'women',type:'WOMEN',max_teams:32},
   {club_id:'c12',club_name:'Isla Padel Grand Baie',date:'2027-12-04',region:'Nord',status:'upcoming',event_id:'ISL-M50-3',days:'SAMEDI',format:'HOMMES / DAMES',id:'ISL-M50-3-H',name:'Isla Padel Grand Baie M50 (Hommes)',category:'M50',division:'men',type:'MEN',max_teams:24},
