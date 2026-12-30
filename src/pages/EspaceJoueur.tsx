@@ -517,9 +517,7 @@ export default function EspaceJoueur() {
   const [magicLoading, setMagicLoading] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
   const [magicMessage, setMagicMessage] = useState('');
-  const [needsLicenseClaim, setNeedsLicenseClaim] = useState(false);
-  const [claimLicense, setClaimLicense] = useState('');
-  const [claimLoading, setClaimLoading] = useState(false);
+  const [profileNotFound, setProfileNotFound] = useState(false);
   const [showLegacyAuth, setShowLegacyAuth] = useState(false);
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [upcomingCategoryFilter, setUpcomingCategoryFilter] = useState('all');
@@ -798,7 +796,7 @@ export default function EspaceJoueur() {
       } else if (event === 'SIGNED_OUT') {
         setAccountEmail('');
         setLinkedPlayer(null);
-        setNeedsLicenseClaim(false);
+        setProfileNotFound(false);
       }
     });
 
@@ -904,11 +902,11 @@ export default function EspaceJoueur() {
   // Associe (ou retrouve) la fiche players liee a la session Supabase active.
   // Appelee au chargement de page (session restauree) et juste apres le
   // clic sur le lien magique (evenement SIGNED_IN).
-  async function linkAccountFromSession(license?: string) {
+  async function linkAccountFromSession() {
     const client = getSupabaseClient();
     if (!client) return;
 
-    const { data, error } = await client.rpc('link_player_account', { p_license: license ?? null });
+    const { data, error } = await client.rpc('link_player_account');
     if (error) {
       setMagicMessage(`Association impossible: ${errorMessage(error)}`);
       return;
@@ -916,7 +914,7 @@ export default function EspaceJoueur() {
 
     const rows = Array.isArray(data) ? data : data ? [data] : [];
     if (!rows.length) {
-      setNeedsLicenseClaim(true);
+      setProfileNotFound(true);
       return;
     }
 
@@ -936,7 +934,7 @@ export default function EspaceJoueur() {
     setLinkedPlayer(player);
     setLinkMessage(matchingProfile ? 'Profil joueur verifie.' : 'Compte trouve, classement a associer manuellement.');
     if (matchingProfile) setSelectedKey(matchingProfile.key);
-    setNeedsLicenseClaim(false);
+    setProfileNotFound(false);
     setMagicMessage('');
   }
 
@@ -971,17 +969,6 @@ export default function EspaceJoueur() {
     setMagicMessage(`Lien envoye a ${email} - verifie ta boite mail (et les spams).`);
   }
 
-  async function submitClaimLicense() {
-    const license = claimLicense.trim();
-    if (!license) {
-      setMagicMessage('Entre ton numero de licence MPL pour associer ton compte.');
-      return;
-    }
-    setClaimLoading(true);
-    await linkAccountFromSession(license);
-    setClaimLoading(false);
-  }
-
   async function signOutPlayer() {
     const client = getSupabaseClient();
     if (client) await client.auth.signOut();
@@ -993,8 +980,7 @@ export default function EspaceJoueur() {
     setMagicEmail('');
     setMagicSent(false);
     setMagicMessage('');
-    setNeedsLicenseClaim(false);
-    setClaimLicense('');
+    setProfileNotFound(false);
     setAuthMessage('Session joueur fermee.');
   }
 
@@ -1317,30 +1303,16 @@ export default function EspaceJoueur() {
                   <LogOut size={16} /> Se deconnecter
                 </button>
               </>
-            ) : needsLicenseClaim ? (
+            ) : profileNotFound ? (
               <>
                 <span className="account-status">Boite mail verifiee</span>
                 <small>
-                  Aucun profil MPL n est encore associe a cet email. Entre ton numero de licence pour l associer.
+                  Aucune fiche joueur MPL n utilise cet email. Si tu as un autre email, deconnecte-toi et essaie avec celui-la.
+                  Sinon, contacte la MPL pour mettre ton email a jour.
                 </small>
-                <div className="email-input">
-                  <input
-                    id="player-claim-license"
-                    value={claimLicense}
-                    onChange={event => setClaimLicense(event.target.value)}
-                    placeholder="Numero de licence (ex: MPL0000223)"
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="account-button"
-                  onClick={submitClaimLicense}
-                  disabled={claimLoading}
-                >
-                  {claimLoading ? 'Association...' : 'Associer mon profil'}
-                </button>
+                <a className="account-button" style={{ textDecoration: 'none' }} href="mailto:christian@padelleague.mu?subject=Espace%20Joueur%20-%20mise%20a%20jour%20de%20mon%20email">Ecrire a christian@padelleague.mu</a>
                 <button type="button" className="account-button secondary" onClick={signOutPlayer}>
-                  Annuler
+                  Se deconnecter
                 </button>
               </>
             ) : (
