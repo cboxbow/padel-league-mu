@@ -18,7 +18,7 @@ export interface SeoProps {
 
 const SITE_NAME = 'Mauritius Padel League';
 const BASE_URL  = 'https://padelleague.mu';
-const OG_IMAGE  = 'https://padelleague.mu/images/mpl-logo.png';
+const OG_IMAGE  = 'https://padelleague.mu/images/partage-mpl-2027.jpg';
 
 function setMeta(name: string, content: string, prop = false) {
   const attr = prop ? 'property' : 'name';
