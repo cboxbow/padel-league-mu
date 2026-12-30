@@ -11,6 +11,7 @@ import { MPL_CLUBS, MPL_EVENT_COUNT, MPL_CALENDAR_VERSION, MPL_CALENDAR_UPDATED,
 
 const longDate = (iso: string, lang: string, year = true) => new Date(iso + 'T12:00:00Z').toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' });
 import { useSeo } from '@/hooks/useSeo';
+import { getAppStoreUrl, isAppRegistration } from '@/lib/registration';
 
 // ── Helper : trouver le téléphone WhatsApp du responsable d'un club ──────────
 function getClubWhatsApp(clubId?: string, clubName?: string): string | null {
@@ -160,19 +161,6 @@ function FilterPill({ label, active, color, bg, onClick }: {
   );
 }
 
-// Liens vers les apps mobiles MPL (M500 / M1000 organisés par la ligue)
-const APP_STORE_URL   = 'https://apps.apple.com/us/app/padel-league-mauritius/id6453941908';
-const PLAY_STORE_URL  = 'https://play.google.com/store/apps/details?id=com.smartappmu.padelleague';
-
-/** Détecte si l'appareil est iOS ou Android et retourne le bon lien store */
-function getAppStoreUrl(): string {
-  const ua = navigator.userAgent;
-  if (/iPad|iPhone|iPod/.test(ua)) return APP_STORE_URL;
-  if (/Android/.test(ua)) return PLAY_STORE_URL;
-  // Desktop : ouvre le Play Store (ou une page intermédiaire selon préférence)
-  return PLAY_STORE_URL;
-}
-
 function StatusBadge({ status, lang, whatsappUrl, contactName, isAppOnly, registerHref }: {
   status: string; lang: string; whatsappUrl?: string | null; contactName?: string; isAppOnly?: boolean; registerHref?: string;
 }) {
@@ -186,7 +174,7 @@ function StatusBadge({ status, lang, whatsappUrl, contactName, isAppOnly, regist
   };
   const label = lang === 'fr' ? sc.label_fr : sc.label_en;
 
-  // ── M500 / M1000 : inscrire via l'application MPL ─────────────────────────
+  // ── M1000 / M1500 / Juniors : inscription via l'application Padel League ─────────────────────────
   if (isOpen && isAppOnly) {
     return (
       <a
@@ -919,7 +907,7 @@ export default function Calendrier() {
           <StatusBadge
             status={e.status}
             lang={lang}
-            isAppOnly={['M500', 'M1000', 'M1500'].includes(e.category)}
+            isAppOnly={isAppRegistration(e.category)}
             whatsappUrl={getClubWhatsApp(e.club_id, e.club_name)}
             contactName={MPL_CLUBS.find(c => c.id === e.club_id)?.contact}
             registerHref={`#${ROUTE_PATHS.PLAYER_SPACE}?tournament=${first.id}`}

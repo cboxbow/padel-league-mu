@@ -146,7 +146,7 @@ export default function PadelMauritius() {
           {[
             {
               q: 'Comment s\'inscrire à un tournoi de padel à Maurice ?',
-              a: 'Les inscriptions aux tournois MPL ouvrent 3 semaines avant la date du tournoi via WhatsApp auprès du club organisateur. Vous devez être licencié à la Padel Federation. Les inscriptions ferment 1 semaine avant l\'événement.',
+              a: 'Les inscriptions aux tournois MPL ouvrent 3 semaines avant la date du tournoi : auprès du club organisateur (WhatsApp), ou via l\'application Padel League pour les M1000, les M1500 et les Juniors. Vous devez être licencié à la Padel Federation. Les inscriptions ferment 1 semaine avant l\'événement.',
             },
             {
               q: 'Quels sont les niveaux de tournois de padel en Maurice ?',
@@ -185,7 +185,7 @@ export default function PadelMauritius() {
                   name: "Comment s'inscrire à un tournoi de padel à Maurice ?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: "Les inscriptions ouvrent 3 semaines avant via WhatsApp auprès du club organisateur. Licence Padel Federation obligatoire.",
+                    text: "Les inscriptions ouvrent 3 semaines avant : auprès du club organisateur (WhatsApp), ou via l'application Padel League pour les M1000, les M1500 et les Juniors. Licence Padel Federation obligatoire.",
                   },
                 },
                 {

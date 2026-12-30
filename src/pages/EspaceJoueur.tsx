@@ -17,6 +17,7 @@ import { CategoryBadge, Layout, StatusBadge } from '@/components/Layout';
 import { useRankings, useTournaments, usePlayersDirectory, type SimpleRanking, type TournamentData } from '@/hooks/useData';
 import { ROUTE_PATHS } from '@/lib/index';
 import { useSeo } from '@/hooks/useSeo';
+import { getAppStoreUrl, isAppRegistration } from '@/lib/registration';
 import { getSupabaseClient, isSupabaseConnected, safeSupabaseQuery } from '@/lib/supabase';
 
 type DivisionKey = 'men' | 'women' | 'junior' | 'mixed';
@@ -1023,6 +1024,10 @@ export default function EspaceJoueur() {
   }
 
   async function prepareRegistration(tournament: TournamentData, label: string) {
+    if (isAppRegistration(tournament.category)) {
+      setAuthMessage('Inscription via l application Padel League pour les M1000, M1500 et Juniors.');
+      return;
+    }
     if (!accountEmail) {
       setAuthMessage('Connecte ton email joueur avant de preparer une inscription.');
       return;
@@ -1163,6 +1168,21 @@ export default function EspaceJoueur() {
   }
 
   function renderRegistrationButton(tournament: TournamentData, label: string, compact = false) {
+    // M1000, M1500 et Juniors : inscription via l'application, sans demande sur le site.
+    if (isAppRegistration(tournament.category) && tournament.status === 'open') {
+      return (
+        <a
+          className={`registration-button${compact ? ' compact' : ''}`}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}
+          href={getAppStoreUrl()}
+          target="_blank"
+          rel="noreferrer"
+          title="Inscription via l'application Padel League"
+        >
+          S'inscrire via l'App
+        </a>
+      );
+    }
     return (
       <button
         type="button"
@@ -1602,7 +1622,8 @@ export default function EspaceJoueur() {
             </small>
           </div>
           <div className="registration-intro">
-            <span><i /> M500 et M1000 : ouverts aux licenciés</span>
+            <span><i /> M500, M1000 et M1500 : ouverts aux licenciés</span>
+            <span><i /> M1000, M1500 et Juniors : inscription via l'application Padel League</span>
             <span><i /> M25, M50, M100, M250 : seuils de classement MPL</span>
             <span><i /> Éligibilité individuelle ici, validation de la paire à l'étape suivante</span>
           </div>
