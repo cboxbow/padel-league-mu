@@ -11,6 +11,7 @@
     "build:dev": "cross-env VITE_ENABLE_ROUTE_MESSAGING=true vite build --mode development --sourcemap",
     "build:map": "cross-env VITE_ENABLE_ROUTE_MESSAGING=true vite build --sourcemap",
     "lint": "eslint .",
+    "import-sql:2027": "node scripts/build-2027-import-sql.cjs",
     "audit:player-names": "node scripts/audit-player-name-variants.cjs",
     "backfill:player-ids": "node scripts/backfill-player-ids.cjs",
     "preview": "vite preview",

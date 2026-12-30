@@ -1,4 +1,7 @@
-import { MPL_TOURNAMENTS } from '@/data/mpl2026';
+import { MPL_TOURNAMENTS, MPL_CLUBS, MPL_EVENT_COUNT } from '@/data/mpl2027';
+
+// Nombre d'épreuves (une épreuve H/D = 1) par région
+const eventsInRegion = (r: string) => new Set(MPL_TOURNAMENTS.filter(t => t.region === r).map(t => t.event_id ?? t.id)).size;
 // ── Routes ────────────────────────────────────────────────────────────────────
 export const ROUTE_PATHS = {
   HOME: '/',
@@ -26,7 +29,7 @@ export const ROUTE_PATHS = {
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export type Region = 'Nord' | 'Ouest' | 'Centre' | 'Est' | 'Sud';
-export type TournamentCategory = 'M25' | 'M50' | 'M100' | 'M250' | 'M500' | 'M1000';
+export type TournamentCategory = 'M25' | 'M50' | 'M100' | 'M250' | 'M500' | 'M1000' | 'M1500';
 export type TournamentStatus = 'open' | 'closed' | 'soon' | 'ongoing' | 'completed';
 export type Division = 'men' | 'women' | 'junior' | 'mixed';
 export type Language = 'fr' | 'en';
@@ -123,6 +126,7 @@ export const CATEGORY_CONFIG: Record<TournamentCategory, {
   M250:  { label: 'M250',  color: '#ef4444', bg: 'rgba(239,68,68,0.15)',   textColor: '#ef4444', description_fr: 'Avancé',      description_en: 'Advanced',     points: 250  },
   M500:  { label: 'M500',  color: '#8b5cf6', bg: 'rgba(139,92,246,0.15)',  textColor: '#8b5cf6', description_fr: 'Majeur',      description_en: 'Major',        points: 500  },
   M1000: { label: 'M1000', color: '#dc2626', bg: 'rgba(220,38,38,0.15)',   textColor: '#dc2626', description_fr: 'Elite',       description_en: 'Elite',        points: 1000 },
+  M1500: { label: 'M1500', color: '#facc15', bg: 'rgba(250,204,21,0.15)',  textColor: '#facc15', description_fr: 'Masters',     description_en: 'Masters',      points: 1500 },
 };
 
 export const REGION_CONFIG: Record<Region, {
@@ -161,19 +165,19 @@ export const DIVISION_CONFIG: Record<Division, { label_fr: string; label_en: str
 // Pour mettre à jour le nombre de tournois : modifier uniquement TOURNAMENT_COUNT
 // Toutes les pages lisent MPL_STATS.tournaments, jamais de valeur codée en dur.
 
-export const TOURNAMENT_COUNT = MPL_TOURNAMENTS.length; // calculé automatiquement
+export const TOURNAMENT_COUNT = MPL_EVENT_COUNT; // 2027 : nombre d'épreuves calculé à partir de src/data/mpl2027.ts (généré depuis le CSV du calendrier)
 
 export const MPL_STATS = {
-  clubs:       18,                // 18 clubs officiels MPL 2026
-  courts:      65,                // 65 terrains (source : Tableau de Bord Excel)
+  clubs:       MPL_CLUBS.length,  // 17 clubs affiliés MPL 2027
+  courts:      MPL_CLUBS.reduce((s, c) => s + c.courts, 0), // terrains déclarés (CSV V4)
   tournaments: TOURNAMENT_COUNT,  // 🔗 dynamique — se met à jour avec le calendrier
   regions:     4,                 // Nord, Ouest, Centre, Est
   // Breakdown par région (calculé depuis mpl2026.ts)
   by_region: {
-    Nord:   MPL_TOURNAMENTS.filter(t => t.region === 'Nord').length,
-    Ouest:  MPL_TOURNAMENTS.filter(t => t.region === 'Ouest').length,
-    Centre: MPL_TOURNAMENTS.filter(t => t.region === 'Centre').length,
-    Est:    MPL_TOURNAMENTS.filter(t => t.region === 'Est').length,
-    Sud:    MPL_TOURNAMENTS.filter(t => t.region === 'Sud').length,
+    Nord:   eventsInRegion('Nord'),
+    Ouest:  eventsInRegion('Ouest'),
+    Centre: eventsInRegion('Centre'),
+    Est:    eventsInRegion('Est'),
+    Sud:    eventsInRegion('Sud'),
   },
 };

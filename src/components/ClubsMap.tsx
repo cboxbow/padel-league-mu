@@ -50,8 +50,10 @@ function popupHtml(club: ClubMapEntry) {
     <div class="cm-popup-meta">
       <span class="cm-popup-region" style="--c:${r.color}"><b>${r.letter}</b> Région ${r.label}</span>
       <span>${courtsLabel(club.courts)}</span>
+      ${club.events ? `<span>${club.events} épreuves 2027</span>` : ''}
     </div>
     ${club.note ? `<p class="cm-popup-note">${escapeHtml(club.note)}</p>` : ''}
+    ${club.slug ? `<a class="cm-popup-link" href="#/calendrier?club=${escapeHtml(club.slug)}">Calendrier 2027 du club →</a><br/>` : ''}
     <a class="cm-popup-link" href="${escapeHtml(clubMapsUrl(club))}" target="_blank" rel="noopener noreferrer">Voir sur Google Maps ↗</a>
   </div>`;
 }

@@ -613,10 +613,11 @@ function detailHasReliableIdentity(detail: PlayerRankingDetail, playerName: stri
 }
 
 // Nombre de meilleurs resultats retenus : 8 jusqu'a novembre 2026 ; a partir de decembre 2026,
-// 10 pour les classements Hommes, Dames et Mixte. Cle sur la fin de la fenetre.
+// 10 pour toutes les divisions a l'affichage (le calcul en base garde 8 pour le Junior). Cle sur la fin de la fenetre.
+// Meme regle que le calcul en base (site en ligne, commits 4c61e94 + 4c31c79).
 const TOP_RESULTS_CHANGE_DATE = '2026-12-01';
 function topResultsCount(divisionKey: string | null | undefined, windowEndIso: string): number {
-  return (divisionKey === 'men' || divisionKey === 'women' || divisionKey === 'mixed') && windowEndIso >= TOP_RESULTS_CHANGE_DATE ? 10 : 8;
+  return (divisionKey === 'men' || divisionKey === 'women' || divisionKey === 'mixed' || divisionKey === 'junior') && windowEndIso >= TOP_RESULTS_CHANGE_DATE ? 10 : 8;
 }
 
 function detailStatusLabel(counted: boolean, detail: PlayerRankingDetail, playerName: string, inWindow = true, topN = 8): string {
@@ -1514,7 +1515,7 @@ function RankingTable({ division, color, search, onCountChange }: { division: Di
         <span style={{ textAlign: 'center' }}>#</span>
         <span>Joueur</span>
         <span style={{ textAlign: 'right' }}>Points</span>
-        <span style={{ textAlign: 'center' }} title="Résultats retenus dans le Top 8 (Top 10 pour Hommes, Dames et Mixte depuis décembre 2026) / tournois joués sur 12 mois">{isCompact ? 'Retenus' : 'Retenus / joués'}</span>
+        <span style={{ textAlign: 'center' }} title="Résultats retenus dans le Top 10 / tournois joués sur 12 mois">{isCompact ? 'Retenus' : 'Retenus / joués'}</span>
         {!isCompact && <span style={{ textAlign: 'center' }} title="Évolution depuis la mise à jour précédente du classement">Évolution</span>}
         {!isCompact && <span style={{ textAlign: 'center' }}>Saison</span>}
       </div>
@@ -1673,7 +1674,7 @@ export default function Classements() {
   const { lang } = useI18n();
   useSeo({
     title: "Classement en direct Padel Maurice 2026 — MPL",
-    description: "Classement officiel padel Mauritius 2026 : Hommes, Dames, Mixte, Junior. 8 meilleurs résultats des 12 derniers mois (10 pour Hommes, Dames et Mixte depuis décembre 2026). Mauritius Padel League.",
+    description: "Classement officiel padel Mauritius 2026 : Hommes, Dames, Mixte, Junior. 10 meilleurs résultats des 12 derniers mois. Mauritius Padel League.",
     keywords: "padel ranking mauritius, classement padel mauritius 2026, padel ranking MPL, classement padel hommes dames",
     canonical: "https://padelleague.mu/#/classements",
   });
@@ -1879,7 +1880,7 @@ export default function Classements() {
                 borderRadius: '12px',
                 padding: '12px 14px',
               }}>
-                <div style={{ color: '#f59e0b', fontFamily: 'JetBrains Mono, monospace', fontWeight: 900, fontSize: '22px', lineHeight: 1 }}>{activeTab === 'JUNIOR' ? 'Top 8' : 'Top 10'}</div>
+                <div style={{ color: '#f59e0b', fontFamily: 'JetBrains Mono, monospace', fontWeight: 900, fontSize: '22px', lineHeight: 1 }}>Top 10</div>
                 <div style={{ color: '#777', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.8px', marginTop: '5px' }}>{lang === 'fr' ? 'Sur 12 mois' : 'Over 12 months'}</div>
               </div>
             </div>

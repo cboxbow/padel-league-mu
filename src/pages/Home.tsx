@@ -7,9 +7,12 @@ import { DotWaveBackground } from '@/components/DotWaveBackground';
 import { useI18n } from '@/hooks/useI18n';
 import { ROUTE_PATHS, MPL_STATS, CATEGORY_CONFIG, REGION_CONFIG } from '@/lib/index';
 import { useSeo } from '@/hooks/useSeo';
-import { useClubs, useTournamentStats } from '@/hooks/useData';
+import { useClubs } from '@/hooks/useData';
 import type { TournamentCategory, Region } from '@/lib/index';
+import { Season2027 } from '@/pages/home/Season2027';
 import HomeActivity from '@/pages/home/HomeActivity';
+import { HolidayHero2027 } from '@/components/holiday/HolidayHero2027';
+import { useHolidayPhase } from '@/hooks/useHolidayPhase';
 
 // ── Logo animé ────────────────────────────────────────────────────────────────
 function HeroLogo() {
@@ -20,22 +23,22 @@ function HeroLogo() {
       transition={{ type: 'spring', stiffness: 90, damping: 18, delay: 0.2 }}
       style={{ marginBottom: '22px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}
     >
-      {/* Logo MSRA (fédération de tutelle) + logo principal MPL — lockup officiel
-          unique (même fichier source que MPL MSRA.png) pour garantir l'alignement
-          et les proportions relatives exacts entre les deux marques. */}
+      {/* 2027 : logo Padel Federation (fédération de tutelle) + MPL — lockup officiel
+          (LOGO 2027/LOGO_PADEL_FEDERATION_MPL_FOND_BLANC.png, version négative). */}
       <img
-        src="/images/mpl-msra-combo.png"
-        alt="Mauritius Squash Rackets Association — Mauritius Padel League"
-        style={{ width: 'min(360px, 80vw)', height: 'auto', filter: 'drop-shadow(0 0 22px rgba(74,213,105,0.25))' }}
+        src="/images/padel-federation-mpl.png"
+        alt="Padel Federation — Mauritius Padel League"
+        style={{ width: 'min(420px, 82vw)', height: 'auto', filter: 'drop-shadow(0 0 22px rgba(74,213,105,0.25))' }}
       />
       {/* ── Bandeau titre sponsor ── */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: '10px',
+        display: 'flex', alignItems: 'center', gap: '14px',
         background: 'rgba(255,255,255,0.04)',
         border: '1px solid rgba(255,255,255,0.1)',
-        borderRadius: '32px',
-        padding: '7px 20px 7px 14px',
+        borderRadius: '48px',
+        padding: '10px 26px 10px 20px',
         backdropFilter: 'blur(8px)',
+        maxWidth: '92vw',
       }}>
         <img
           src="/logos/afrasia-padel-league.png"
@@ -52,7 +55,7 @@ function HeroLogo() {
           fontSize: '11px', fontWeight: 600,
           letterSpacing: '1.5px', textTransform: 'uppercase',
         }}>
-          Saison 2026
+          Saison 2027
         </span>
       </div>
     </motion.div>
@@ -301,8 +304,14 @@ function FeaturedTournament() {
 
 // ── League Preview Section ────────────────────────────────────────────────────
 function LeaguePreview() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const categories = Object.entries(CATEGORY_CONFIG) as [TournamentCategory, typeof CATEGORY_CONFIG[TournamentCategory]][];
+  // Catégories hors échelle M (2027) : Mixte 250 / 500 et Junior
+  const extraCategories = [
+    { label: 'MIXTE 250', color: '#a78bfa', fr: 'Paires mixtes', en: 'Mixed pairs' },
+    { label: 'MIXTE 500', color: '#c084fc', fr: 'Mixte confirmé', en: 'Advanced mixed' },
+    { label: 'JUNIOR', color: '#fb923c', fr: 'U11 · U13 · U15', en: 'U11 · U13 · U15' },
+  ];
 
   return (
     <section style={{ padding: '96px 24px', background: 'linear-gradient(180deg, #0c0c0c 0%, #0f0f0f 100%)', position: 'relative', overflow: 'hidden' }}>
@@ -345,7 +354,13 @@ function LeaguePreview() {
           {categories.map(([cat, cfg]) => (
             <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: cfg.bg, border: `1px solid ${cfg.color}40`, borderRadius: '10px', padding: '8px 16px' }}>
               <CategoryBadge category={cat} size="md" />
-              <span style={{ color: '#a0a0a0', fontSize: '13px' }}>{cfg.description_fr}</span>
+              <span style={{ color: '#a0a0a0', fontSize: '13px' }}>{lang === 'en' ? cfg.description_en : cfg.description_fr}</span>
+            </div>
+          ))}
+          {extraCategories.map(c => (
+            <div key={c.label} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: `${c.color}18`, border: `1px solid ${c.color}40`, borderRadius: '10px', padding: '8px 16px' }}>
+              <span style={{ background: `${c.color}26`, color: c.color, border: `1px solid ${c.color}40`, borderRadius: '6px', padding: '4px 12px', fontSize: '13px', fontWeight: 700, letterSpacing: '0.5px' }}>{c.label}</span>
+              <span style={{ color: '#a0a0a0', fontSize: '13px' }}>{lang === 'en' ? c.en : c.fr}</span>
             </div>
           ))}
         </div>
@@ -358,14 +373,13 @@ function LeaguePreview() {
 function RegionsPreview() {
   const { t, lang } = useI18n();
   const { clubs: allClubs } = useClubs();
-  const tournStats = useTournamentStats();
-
-  const regions: { region: Region; clubs: number; courts: number; tournaments: number }[] = [
-    { region: 'Nord',   clubs: allClubs.filter(c => c.region === 'Nord').length   || 7, courts: 28, tournaments: tournStats.byRegion.Nord   || MPL_STATS.by_region.Nord   },
-    { region: 'Ouest',  clubs: allClubs.filter(c => c.region === 'Ouest').length  || 6, courts: 21, tournaments: tournStats.byRegion.Ouest  || MPL_STATS.by_region.Ouest  },
-    { region: 'Centre', clubs: allClubs.filter(c => c.region === 'Centre').length || 4, courts: 13, tournaments: tournStats.byRegion.Centre || MPL_STATS.by_region.Centre },
-    { region: 'Est',    clubs: allClubs.filter(c => c.region === 'Est').length    || 1, courts: 3,  tournaments: tournStats.byRegion.Est    || MPL_STATS.by_region.Est    },
-  ];
+  // 2027 : clubs, terrains et nombre d'épreuves calculés depuis le calendrier V4 (mpl2027.ts)
+  const regionRow = (region: Region) => {
+    const inRegion = allClubs.filter(c => c.region === region);
+    return { region, clubs: inRegion.length, courts: inRegion.reduce((s, c) => s + c.courts, 0), tournaments: MPL_STATS.by_region[region] };
+  };
+  const regions: { region: Region; clubs: number; courts: number; tournaments: number }[] =
+    (['Nord', 'Ouest', 'Centre', 'Est'] as Region[]).map(regionRow);
 
   return (
     <section style={{ padding: '96px 24px', background: 'linear-gradient(180deg, #0a0a0a 0%, #0d0d0d 100%)', position: 'relative', overflow: 'hidden' }}>
@@ -423,17 +437,19 @@ function RegionsPreview() {
 
 // ── Home Page ─────────────────────────────────────────────────────────────────
 export default function Home() {
+  const holiday = useHolidayPhase();
   useSeo({
-    title: "Mauritius Padel League 2026 — Padel Maurice",
-    description: "Site officiel de la Mauritius Padel League. Tournois M25 à M1000, classements 2026, 18 clubs affiliés à Maurice. Padel à l'île Maurice.",
-    keywords: "padel mauritius, padel league mauritius, tournoi padel Maurice, classement padel 2026, MPL 2026",
+    title: "Mauritius Padel League 2027 — Padel Maurice",
+    description: `Site officiel de la Mauritius Padel League. Calendrier 2027 : M25 à M1500, ${MPL_STATS.tournaments} épreuves, ${MPL_STATS.clubs} clubs affiliés à Maurice. Padel à l'île Maurice.`,
+    keywords: "padel mauritius, padel league mauritius, tournoi padel Maurice, calendrier padel 2027, MPL 2027",
     canonical: "https://padelleague.mu/",
   });
   return (
     <Layout>
-      <HeroSection />
+      {/* Édition festive temporaire : src/config/holidayHero2027.ts */}
+      {holiday === 'off' ? <HeroSection /> : <HolidayHero2027 phase={holiday} />}
       <HomeActivity />
-      <FeaturedTournament />
+      <Season2027 />
       <LeaguePreview />
       <RegionsPreview />
     </Layout>

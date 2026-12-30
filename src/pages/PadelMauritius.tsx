@@ -20,7 +20,7 @@ export default function PadelMauritius() {
     description:
       'Tout sur le padel à Maurice : tournois M25 à M1000, classements officiels 2026, 18 clubs affiliés, inscriptions en ligne. Mauritius Padel League (MPL) — la première ligue nationale de padel à l\'île Maurice.',
     keywords:
-      'padel mauritius, padel league mauritius, padel tournament mauritius, padel ranking mauritius, MPL 2026, tournoi padel Maurice, classement padel, padel club île Maurice, padel MSRA, padel Afrasia Bank',
+      'padel mauritius, padel league mauritius, padel tournament mauritius, padel ranking mauritius, MPL 2026, tournoi padel Maurice, classement padel, padel club île Maurice, Padel Federation, padel Afrasia Bank',
     ogTitle: 'Padel Mauritius — Mauritius Padel League 2026',
     ogDescription:
       'La Mauritius Padel League (MPL) : tournois, classements et clubs de padel à l\'île Maurice.',
@@ -32,31 +32,31 @@ export default function PadelMauritius() {
       id: 'about',
       title: 'Padel Mauritius — La MPL en bref',
       color: '#4ad569',
-      content: `La Mauritius Padel League (MPL) est la première ligue nationale de padel officiellement reconnue à l'île Maurice. Placée sous l'égide de la Mauritius Squash Rackets Association (MSRA), elle organise des compétitions ouvertes aux joueurs licenciés de toute l'île, répartis en 4 régions : Nord, Ouest, Centre et Est.`,
+      content: `La Mauritius Padel League (MPL) est la première ligue nationale de padel officiellement reconnue à l'île Maurice. Placée sous l'égide de la Padel Federation, elle organise des compétitions ouvertes aux joueurs licenciés de toute l'île, répartis en 4 régions : Nord, Ouest, Centre et Est.`,
     },
     {
       id: 'tournaments',
       title: 'Padel Tournaments Mauritius — Niveaux M25 à M1000',
       color: '#3b82f6',
-      content: `Les tournois de padel à Maurice sont classés par niveau de dotation : M25, M50, M100, M250, M500 et M1000. Les tournois M500 et M1000 sont organisés directement par la MPL sous l'égide de la MSRA. Les 18 clubs affiliés peuvent organiser les tournois M25 à M250 ainsi que les épreuves Mixed et Junior (U11, U13, U15). Plus de 250 événements sont prévus pour la saison 2026.`,
+      content: `Les tournois de padel à Maurice sont classés par niveau de dotation : M25, M50, M100, M250, M500 et M1000. Les tournois M500 et M1000 sont organisés directement par la MPL sous l'égide de la Padel Federation. Les 18 clubs affiliés peuvent organiser les tournois M25 à M250 ainsi que les épreuves Mixed et Junior (U11, U13, U15). Plus de 250 événements sont prévus pour la saison 2026.`,
     },
     {
       id: 'ranking',
       title: 'Padel Ranking Mauritius — Classement Officiel 2026',
       color: '#8b5cf6',
-      content: `Le classement padel mauritius est calculé sur la base des meilleurs résultats des 12 derniers mois (10 depuis décembre 2026, 8 auparavant). Il est mis à jour mensuellement et distingue quatre catégories : Hommes, Dames, Mixte et Junior. Pour accéder aux tournois M250 (Hommes), le classement cumulé de la paire doit être d'au moins 50 points. Le classement est disponible en temps réel sur ce site.`,
+      content: `Le classement padel mauritius est calculé sur la base des 10 meilleurs résultats des 12 derniers mois (depuis décembre 2026 ; 8 auparavant). Il est mis à jour mensuellement et distingue quatre catégories : Hommes, Dames, Mixte et Junior. Pour accéder aux tournois M250 (Hommes), le classement cumulé de la paire doit être d'au moins 50 points. Le classement est disponible en temps réel sur ce site.`,
     },
     {
       id: 'clubs',
       title: 'Padel Clubs Mauritius — 18 Clubs Affiliés',
       color: '#f59e0b',
-      content: `La MPL compte 18 clubs affiliés répartis sur toute l'île Maurice : Caña Beau Plan, Club Med Albion, Urban Sport Grand Baie, Urban Sport Black River, SPARC Cascavelle, RM Club Tamarin, I Padel by RM Hennessy, RM Club Grand Baie, Labourdonnais Mapou, I Padel by RM Port Chambly, Studio by RM Azuri, Isla Padel Grand Baie, Terres Brunes Sports, Mont Choisy Golf, Oxygen Moka, Club House Black River, Energia Pointe aux Canonniers, et Moka Rangers.`,
+      content: `La MPL compte 18 clubs affiliés répartis sur toute l'île Maurice : Caña Beau Plan, Club Med Albion, Urban Sport Grand Baie, Urban Sport Black River, SPARC Cascavelle, RM Club Tamarin, I Padel by RM Hennessy, RM Club Grand Baie, Labourdonnais Mapou, I Padel by RM Port Chambly, Oxygen Azuri, Isla Padel Grand Baie, Terres Brunes Sports, Mont Choisy Golf, Oxygen Dodo Club Curepipe, Club House Black River, Energia Pointe aux Canonniers, et Moka Rangers.`,
     },
     {
       id: 'access',
       title: 'Padel League Mauritius — Accès aux tournois',
       color: '#ec4899',
-      content: `Pour participer aux tournois de la Mauritius Padel League, les joueurs doivent être licenciés à la MSRA. Les inscriptions ouvrent 3 semaines avant la date du tournoi et ferment 1 semaine avant. Le tirage au sort (live draw) est effectué 3 jours avant l'événement. Aucun remboursement n'est possible après le tirage.`,
+      content: `Pour participer aux tournois de la Mauritius Padel League, les joueurs doivent être licenciés à la Padel Federation. Les inscriptions ouvrent 3 semaines avant la date du tournoi et ferment 1 semaine avant. Le tirage au sort (live draw) est effectué 3 jours avant l'événement. Aucun remboursement n'est possible après le tirage.`,
     },
     {
       id: 'contact',
@@ -89,7 +89,7 @@ export default function PadelMauritius() {
             margin: '0 auto', lineHeight: 1.7,
           }}>
             Tournois, classements et clubs de padel à l'île Maurice.
-            La première ligue nationale de padel sous l'égide de la MSRA.
+            La première ligue nationale de padel sous l'égide de la Padel Federation.
           </p>
 
           {/* Boutons de navigation vers les pages clés */}
@@ -146,7 +146,7 @@ export default function PadelMauritius() {
           {[
             {
               q: 'Comment s\'inscrire à un tournoi de padel à Maurice ?',
-              a: 'Les inscriptions aux tournois MPL ouvrent 3 semaines avant la date du tournoi via WhatsApp auprès du club organisateur. Vous devez être licencié à la MSRA. Les inscriptions ferment 1 semaine avant l\'événement.',
+              a: 'Les inscriptions aux tournois MPL ouvrent 3 semaines avant la date du tournoi via WhatsApp auprès du club organisateur. Vous devez être licencié à la Padel Federation. Les inscriptions ferment 1 semaine avant l\'événement.',
             },
             {
               q: 'Quels sont les niveaux de tournois de padel en Maurice ?',
@@ -154,7 +154,7 @@ export default function PadelMauritius() {
             },
             {
               q: 'Comment est calculé le classement padel mauritius ?',
-              a: 'Le classement MPL retient les meilleurs résultats des 12 derniers mois (10 depuis décembre 2026, 8 auparavant). Il est calculé pour chaque joueur individuellement et mis à jour chaque mois. Il est disponible en temps réel sur le site officiel padelleague.mu.',
+              a: 'Le classement MPL retient les 10 meilleurs résultats (depuis décembre 2026) des 12 derniers mois. Il est calculé pour chaque joueur individuellement et mis à jour chaque mois. Il est disponible en temps réel sur le site officiel padelleague.mu.',
             },
             {
               q: 'Combien y a-t-il de clubs de padel à Maurice ?',
@@ -185,7 +185,7 @@ export default function PadelMauritius() {
                   name: "Comment s'inscrire à un tournoi de padel à Maurice ?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: "Les inscriptions ouvrent 3 semaines avant via WhatsApp auprès du club organisateur. Licence MSRA obligatoire.",
+                    text: "Les inscriptions ouvrent 3 semaines avant via WhatsApp auprès du club organisateur. Licence Padel Federation obligatoire.",
                   },
                 },
                 {
@@ -201,7 +201,7 @@ export default function PadelMauritius() {
                   name: 'Comment est calculé le classement padel mauritius ?',
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: 'Les 10 meilleurs résultats des 12 derniers mois (depuis décembre 2026 ; 8 auparavant), mis à jour mensuellement.',
+                    text: 'Les 10 meilleurs résultats des 12 derniers mois (depuis décembre 2026), mis à jour mensuellement.',
                   },
                 },
               ],

@@ -5,6 +5,7 @@ import { useI18n } from '@/hooks/useI18n';
 import { ROUTE_PATHS, REGION_CONFIG, CATEGORY_CONFIG, MPL_STATS } from '@/lib/index';
 import type { Region, TournamentCategory, Language } from '@/lib/index';
 import { DotWaveBackground, DotDivider } from '@/components/DotWaveBackground';
+import { MPL_CALENDAR_UPDATED } from '@/data/mpl2027';
 import { getSupabaseClient, IS_TRIAL_MODE } from '@/lib/supabase';
 
 // Mode public : lien Admin masqué dans la navigation (VITE_PUBLIC_MODE=true au build)
@@ -258,9 +259,9 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   // Le header (limité à 1600px) n'a la place pour les 3 logos
-  // (MPL+MSRA+AfrAsia) ET tous les liens de nav (+ Admin +
+  // (MPL+Padel Federation+AfrAsia) ET tous les liens de nav (+ Admin +
   // Se connecter + FR/EN) sans se chevaucher qu'au-dela de ~1600px
-  // -> on masque MSRA+AfrAsia en dessous (comme sur mobile) et on
+  // -> on masque Padel Federation+AfrAsia en dessous (comme sur mobile) et on
   // garde juste le logo MPL. Seuil volontairement large : chaque ajout
   // au header (bouton Se connecter, lien Admin) a deja fait deborder ce
   // calcul deux fois par le passe, mieux vaut trop de marge que pas assez.
@@ -273,7 +274,7 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    // Meme en cachant MSRA+AfrAsia (isCompact), le seul logo MPL + les 10
+    // Meme en cachant Padel Federation+AfrAsia (isCompact), le seul logo MPL + les 10
     // liens de nav + (Admin en version admin) + Se connecter + FR/EN ne
     // rentrent plus en dessous de ~1300px sans deborder - verifie a la main
     // en mesurant chaque lien jusqu'a ce que rien ne depasse. Seuil au menu
@@ -344,18 +345,18 @@ export function Navbar() {
         justifyContent: 'space-between',
         gap: isMobile ? '10px' : '18px',
       }}>
-        {/* Logo MPL + MSRA + badge AfrAsia */}
+        {/* Logo MPL + Padel Federation + badge AfrAsia */}
         <Link to={ROUTE_PATHS.HOME} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px', flexShrink: 0 }}>
           <MPLLogo size={isMobile ? 32 : 44} />
-          {/* Séparateur + logo MSRA (fédération de tutelle) */}
+          {/* Séparateur + logo Padel Federation (fédération de tutelle 2027) */}
           <div style={{
             display: (isMobile || isCompact) ? 'none' : 'flex', alignItems: 'center', gap: '10px', flexShrink: 0,
             borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '12px',
           }}>
             <img
-              src="/images/msra-logo.png"
-              alt="Mauritius Squash Rackets Association"
-              style={{ height: '37px', width: '79px', flexShrink: 0, objectFit: 'contain' }}
+              src="/images/padel-federation.png"
+              alt="Padel Federation"
+              style={{ height: '40px', width: 'auto', flexShrink: 0, objectFit: 'contain' }}
             />
           </div>
           {/* Séparateur + logo AfrAsia Bank Padel League */}
@@ -574,11 +575,11 @@ export function Footer() {
             <h4 style={{ color: 'white', fontWeight: 700, marginBottom: '16px', fontSize: '15px' }}>{t.footer.contact}</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
-              {/* ── Pascal Hoffmann / MPL ── */}
+              {/* ── Pascal Hoffmann / Padel Federation ── */}
               <div>
                 <p style={{ color: 'white', fontSize: '13px', fontWeight: 700, margin: '0 0 1px' }}>Pascal Hoffmann</p>
-                <p style={{ color: '#4ad569', fontSize: '11px', fontWeight: 600, margin: '0 0 7px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Mauritius Padel League
+                <p style={{ color: '#3b82f6', fontSize: '11px', fontWeight: 600, margin: '0 0 7px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Padel Federation
                 </p>
                 {[
                   { icon: '📞', href: 'tel:+23059449474',           label: '+230 5944 9474' },
@@ -625,16 +626,15 @@ export function Footer() {
               {/* séparateur */}
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }} />
 
-              {/* ── Christian Bezandry / MSRA ── */}
+              {/* ── Christian Bezandry / MPL ── */}
               <div>
                 <p style={{ color: 'white', fontSize: '13px', fontWeight: 700, margin: '0 0 1px' }}>Christian Bezandry</p>
-                <p style={{ color: '#3b82f6', fontSize: '11px', fontWeight: 600, margin: '0 0 7px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  {lang === 'fr' ? 'Mauritius Squash Rackets Assoc.' : 'Mauritius Squash Rackets Assoc.'}
+                <p style={{ color: '#4ad569', fontSize: '11px', fontWeight: 600, margin: '0 0 7px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Mauritius Padel League
                 </p>
                 {[
                   { icon: '📞', href: 'tel:+23052541007',                    label: '+230 5254 1007' },
                   { icon: '✉️', href: 'mailto:christian@padelleague.mu',      label: 'christian@padelleague.mu' },
-                  { icon: '📍', href: null,                                   label: 'DGT Associates, 24 Av. des Hirondelles, Sodnac, Quatre Bornes' },
                 ].map(({ icon, href, label }) => (
                   <div key={label} style={{ display: 'flex', gap: '7px', alignItems: 'flex-start', marginBottom: '5px' }}>
                     <span style={{ fontSize: '11px', marginTop: '1px', flexShrink: 0 }}>{icon}</span>
@@ -664,12 +664,12 @@ export function Footer() {
             <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.05)' }} />
           </div>
 
-          {/* Logo MSRA + MPL + AfrAsia Bank Padel League */}
+          {/* Logo Padel Federation + MPL + AfrAsia Bank Padel League */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', marginBottom: '28px' }}>
-            {/* MSRA / MPL */}
+            {/* Padel Federation / MPL */}
             <div style={{ background: '#000', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '10px', padding: '8px 16px' }}>
-              <img src="/images/MPL MSRA.png" alt="MSRA – Mauritius Padel League"
-                style={{ height: '114px', width: 'auto', objectFit: 'contain' }} />
+              <img src="/images/padel-federation-mpl.png" alt="Padel Federation – Mauritius Padel League"
+                style={{ height: '96px', maxWidth: '78vw', width: 'auto', objectFit: 'contain', display: 'block' }} />
             </div>
             {/* ── AfrAsia Bank Padel League — sponsor titre mis en évidence ── */}
             <div style={{
@@ -708,21 +708,23 @@ export function Footer() {
 
           {/* ── Sponsors : 2 lignes ── */}
           {(() => {
+            // Partenaires 2027 — ordre de la bande logos 2027 (06 DESIGN & LOGOS/LOGO 2027, brief du 06/11/2026) :
+            // San Pellegrino retiré ; Varta ajouté tout à droite de la ligne 1 ; Secure Services n'est plus partenaire.
+            // VARTA.svg : logo officiel « Negative RGB » (fond sombre), dossier « VARTA Logo All (1) ».
             // Ligne 1 : sponsors premium
             const line1 = [
               { src: '/images/AFRASIA.png',       alt: 'AfrAsia Bank',    h: 84  },
               { src: '/images/MONT CHOISY.png',   alt: 'Mont Choisy',     h: 80  },
-              { src: '/images/HEINEKEN.png',       alt: 'Heineken 0.0',   h: 100 },
               { src: '/images/LEAL.png',           alt: 'Leal Group',      h: 72  },
-              { src: '/images/VARTA.png',          alt: 'Varta',           h: 56  },
+              { src: '/images/HEINEKEN.png',       alt: 'Heineken 0.0',   h: 100 },
+              { src: '/images/VARTA.svg',         alt: 'Varta',           h: 44  },
             ];
             // Ligne 2 : sponsors secondaires
             const line2 = [
               { src: '/images/SIS.png',            alt: 'SiS Science in Sport',      h: 84  },
-              { src: '/images/SECURE SERVICE.png', alt: 'Secure Services Mauritius', h: 80  },
               { src: '/images/CRYSTAL.png',        alt: 'Crystal',                   h: 76  },
-              { src: '/images/DOVE.png',           alt: 'Dove Men+Care',             h: 104 },
               { src: '/images/PADEL HOUSE.png',    alt: 'Padel House',               h: 92  },
+              { src: '/images/DOVE.png',           alt: 'Dove Men+Care',             h: 104 },
             ];
             // Ligne 3 : partenaires
             const line3 = [
@@ -768,25 +770,10 @@ export function Footer() {
           <DotDivider color="#4ad569" opacity={0.2} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', paddingTop: '16px' }}>
             <p style={{ color: '#444', fontSize: '12px', margin: 0 }}>
-              © 2026 Mauritius Padel League · {lang === 'fr' ? 'Tous droits réservés' : 'All rights reserved'}
+              © 2027 Mauritius Padel League · {lang === 'fr' ? 'Tous droits réservés' : 'All rights reserved'}
             </p>
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-              {/* Facebook */}
-              <a href="https://www.facebook.com/msra.mauritius" target="_blank" rel="noopener noreferrer"
-                style={{ color: '#555', transition: 'color 0.2s', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#1877f2')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#555')}>
-                Facebook
-              </a>
-              <span style={{ color: '#333' }}>·</span>
-              {/* Instagram */}
-              <a href="https://www.instagram.com/squash_mauritius/" target="_blank" rel="noopener noreferrer"
-                style={{ color: '#555', transition: 'color 0.2s', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#e1306c')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#555')}>
-                Instagram
-              </a>
-              <span style={{ color: '#333' }}>·</span>
+              {/* 2027 : liens Facebook / Instagram de la MSRA retirés (passage sous la Padel Federation) */}
               {/* YouTube */}
               <a href="https://www.youtube.com/channel/UCgOrn3BlAsqyqY2G0JTT--Q" target="_blank" rel="noopener noreferrer"
                 style={{ color: '#555', transition: 'color 0.2s', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}
@@ -796,7 +783,7 @@ export function Footer() {
               </a>
               <span style={{ color: '#333' }}>·</span>
               <span style={{ color: '#2a2a2a', fontSize: '11px' }}>
-                {lang === 'fr' ? 'Saison 2026' : 'Season 2026'}
+                {lang === 'fr' ? 'Saison 2027' : 'Season 2027'}
               </span>
             </div>
           </div>
@@ -834,6 +821,8 @@ function TrialBanner() {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const { lang } = useI18n();
+  const updated = new Date(MPL_CALENDAR_UPDATED + 'T12:00:00Z').toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <div style={{ minHeight: '100vh', background: '#0a0a0a', color: 'white', fontFamily: 'Inter,sans-serif', minWidth: '360px', paddingBottom: IS_TRIAL_MODE ? '34px' : 0 }}>
       <Navbar />
@@ -841,6 +830,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Footer />
+      {/* Bandeau saison 2027 — date de mise à jour lue dans mpl2027.ts (générée depuis le CSV du calendrier) */}
+      <div style={{
+        position: 'fixed', left: 12, bottom: 12, zIndex: 90,
+        padding: '6px 11px', borderRadius: '999px',
+        background: 'rgba(250,204,21,0.92)', color: '#111',
+        fontSize: '11px', fontWeight: 900, letterSpacing: '0.3px',
+        boxShadow: '0 6px 18px rgba(0,0,0,0.45)', pointerEvents: 'none',
+      }}>
+        {lang === 'fr' ? `MPL 2027 · calendrier officiel, mis à jour le ${updated}` : `MPL 2027 · official calendar, updated ${updated}`}
+      </div>
       {IS_TRIAL_MODE && <TrialBanner />}
     </div>
   );

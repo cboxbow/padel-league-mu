@@ -115,7 +115,7 @@ export default function ScoresPage() {
     async function load() {
       const sb = getSupabaseClient();
       if (isSupabaseConnected() && sb) {
-        const { data, timedOut } = await safeSupabaseQuery(() => sb.from('tournaments').select('*').limit(500));
+        const { data, timedOut } = await safeSupabaseQuery(() => sb.from('tournaments').select('*').limit(1000));
         if (data && !timedOut) {
           const rows = (data as Tourn[]).sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
           setTournaments(rows); return;

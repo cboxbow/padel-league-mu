@@ -1,22 +1,17 @@
 import { lazy, Suspense, useState } from 'react';
-import { MapPin, Phone, Users, Calendar, ChevronRight, Grid3x3, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { MapPin, Phone, Users, Calendar, ChevronRight, Grid3x3, Star, Image as ImageIcon } from 'lucide-react';
 import { DotWaveBackground } from '@/components/DotWaveBackground';
-import { Layout, GlassCard, RegionBadge } from '@/components/Layout';
+import { Layout, RegionBadge } from '@/components/Layout';
 import { useI18n } from '@/hooks/useI18n';
 import { useSeo } from '@/hooks/useSeo';
 import { useClubs } from '@/hooks/useData';
-import { REGION_CONFIG, MPL_STATS } from '@/lib/index';
+import { REGION_CONFIG, ROUTE_PATHS } from '@/lib/index';
 import type { Region } from '@/lib/index';
+import { MPL_TOURNAMENTS, MPL_CLUBS } from '@/data/mpl2027';
 
 // Carte Leaflet chargee a part : la bibliotheque n'alourdit pas les autres pages.
 const ClubsMap = lazy(() => import('@/components/ClubsMap'));
-
-const REGION_SHORT: Record<string, string> = {
-  Nord: 'N',
-  Ouest: 'O',
-  Centre: 'C',
-  Est: 'E',
-};
 
 // ─── Mapping logos clubs ────────────────────────────────────────────────────
 // Noms de clubs tels qu'ils existent dans mpl2026.ts (insensible à la casse)
@@ -57,9 +52,21 @@ const CLUB_LOGOS: {
     bg: 'dark',
     filter: 'brightness(1.15)',
   },
+  // ── Hennessy Park Hotel (hors RM Club depuis le 16/12/2026) ────────────────
+  {
+    match: ['hennessy park hotel', 'hennessy park'],
+    src: '/logos/ipadel-hotels.png',  // logo iPadel (Hennessy Park Hotel), fourni par le club le 17/12/2026, tons éclaircis pour fond sombre
+    bg: 'dark',
+  },
+  // ── Port Chambly — The Address (hors RM Club depuis le 16/12/2026) ──────────
+  {
+    match: ['port chambly', 'the address'],
+    src: '/logos/ipadel-hotels.png',  // logo iPadel (Port Chambly), fourni par le club le 17/12/2026, tons éclaircis pour fond sombre
+    bg: 'dark',
+  },
   // ── I Padel by RM Hennessy & Port Chambly ────────────────────────────────
   {
-    match: ['i padel by rm', 'ipadel by rm', 'i padel by rn', 'ipadel by rn'],
+    match: ['i padel by rm', 'ipadel by rm', 'i padel by rn', 'ipadel by rn', 'rm club hennessy', 'rm club port chambly'],
     src: '/logos/ipadel-rm.png',   // logo noir natif, fond supprimé
     bg: 'dark',
     filter: 'brightness(1.05)',
@@ -113,7 +120,7 @@ const CLUB_LOGOS: {
     bg: 'dark',
     filter: 'brightness(1.05)',
   },
-  // ── Oxygen Moka ───────────────────────────────────────────────────────────
+  // ── Oxygen Azuri et Oxygen Dodo Club Curepipe (MY FITNESS SPACE Ltd, même logo) ───────────────────────────────────────────────────────────
   {
     match: ['oxygen'],
     src: '/logos/oxygen.png',
@@ -134,12 +141,17 @@ const CLUB_LOGOS: {
     bg: 'dark',
     filter: 'brightness(1.1) saturate(1.1)',
   },
-  // ── Moka Rangers (Synergy) ────────────────────────────────────────────────
+  // ── Moka Rangers — logo officiel 2027 (blanc, fourni le 21/12/2026) ───────
   {
     match: ['moka rangers', 'synergy'],
-    src: '/logos/synergy-v2.png',
+    src: '/logos/moka-rangers-white-logo.png',
     bg: 'dark',
-    filter: 'brightness(1.1)',
+  },
+  // ── Rêve Padel Club (Petit Raffray) — logo rond, coins transparents ───────
+  {
+    match: ['rêve padel', 'reve padel'],
+    src: '/logos/reve-padel.png',
+    bg: 'dark',
   },
   // ── Leal Group ────────────────────────────────────────────────────────────
   {
@@ -149,6 +161,50 @@ const CLUB_LOGOS: {
     filter: 'brightness(1.1)',
   },
 ];
+
+// ─── Programme 2027 d'un club (une épreuve H/D = 1) ──────────────────────────
+const PROGRAM_ORDER = ['M1500', 'M1000', 'M500', 'M250', 'M100', 'M50', 'M25', 'Mixte 500', 'Mixte 250', 'Junior'];
+const PROGRAM_COLORS: Record<string, string> = {
+  M1500: '#facc15', M1000: '#ff4d4d', M500: '#e879f9', M250: '#f97316', M100: '#fbbf24',
+  M50: '#34d399', M25: '#60a5fa', 'Mixte 500': '#c084fc', 'Mixte 250': '#a78bfa', Junior: '#fb923c',
+};
+const MONTHS_SHORT = {
+  fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+function shortDate(e: { date: string; end_date?: string }, lang: string) {
+  const months = lang === 'en' ? MONTHS_SHORT.en : MONTHS_SHORT.fr;
+  const [, m, d] = e.date.split('-');
+  if (!e.end_date) return `${Number(d)} ${months[Number(m) - 1]}`;
+  return `${Number(d)}–${Number(e.end_date.slice(8))} ${months[Number(e.end_date.slice(5, 7)) - 1]}`;
+}
+
+type ClubProgram = {
+  counts: { label: string; n: number }[];
+  majors: { label: string; date: string; end_date?: string }[];
+  first?: { date: string; end_date?: string; label: string };
+};
+
+const CLUB_PROGRAMS: Record<string, ClubProgram> = (() => {
+  const byClub: Record<string, Map<string, { label: string; date: string; end_date?: string }>> = {};
+  for (const t of MPL_TOURNAMENTS) {
+    const label = t.type === 'MIXED' ? `Mixte ${t.level ?? ''}`.trim() : t.type === 'JUNIOR' ? 'Junior' : t.category;
+    (byClub[t.club_id] ??= new Map()).set(t.event_id ?? t.id, { label, date: t.date, end_date: t.end_date });
+  }
+  const out: Record<string, ClubProgram> = {};
+  for (const [clubId, events] of Object.entries(byClub)) {
+    const list = [...events.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const counts = PROGRAM_ORDER
+      .map(label => ({ label, n: list.filter(e => e.label === label).length }))
+      .filter(c => c.n > 0);
+    out[clubId] = {
+      counts,
+      majors: list.filter(e => e.label === 'M1000' || e.label === 'M1500'),
+      first: list[0],
+    };
+  }
+  return out;
+})();
 
 function getClubLogo(clubName: string) {
   const lower = clubName.toLowerCase();
@@ -234,21 +290,23 @@ function ClubLogoZone({ name, color }: { name: string; color: string }) {
 export default function Clubs() {
   const { t, lang } = useI18n();
   useSeo({
-    title: "Clubs de Padel à Maurice — 18 Clubs MPL",
-    description: "Les 18 clubs de padel affiliés à la Mauritius Padel League. Caña Beau Plan, Club Med, Urban Sport, SPARC, RM Club, I Padel, Labourdonnais et plus. 65 courts sur l'île.",
+    title: `Clubs de Padel à Maurice — ${MPL_CLUBS.length} Clubs MPL 2027`,
+    description: `Les ${MPL_CLUBS.length} clubs affiliés à la Mauritius Padel League en 2027 : Caña Beau Plan, Urban Sport, SPARC, RM Club, Isla Padel, Labourdonnais, Rêve Padel Club et plus. ${MPL_CLUBS.reduce((s, c) => s + c.courts, 0)} terrains sur l'île.`,
     keywords: "padel club mauritius, clubs padel ile Maurice, MPL clubs, padel court mauritius",
     canonical: "https://padelleague.mu/#/clubs",
   });
+  const navigate = useNavigate();
   const regions: (Region | 'all')[] = ['all', 'Nord', 'Ouest', 'Centre', 'Est'];
   const [activeRegion, setActiveRegion] = useState<string>('all');
-  const [showAll, setShowAll] = useState(false);
   const { clubs, loading } = useClubs(activeRegion === 'all' ? undefined : activeRegion);
+  const displayed = clubs;
+  const fr = lang !== 'en';
 
-  const displayed = showAll ? clubs : clubs.slice(0, 9);
-
-  // Stats
+  // Stats de la sélection
   const totalCourts = clubs.reduce((sum, c) => sum + (c.courts || 0), 0);
   const totalEvents = clubs.reduce((sum, c) => sum + (c.total_events || 0), 0);
+  const totalMajors = clubs.reduce((sum, c) => sum + (CLUB_PROGRAMS[c.id]?.majors.length ?? 0), 0);
+  const regionCount = (r: string) => MPL_CLUBS.filter(c => r === 'all' || c.region === r).length;
 
   return (
     <Layout>
@@ -281,10 +339,10 @@ export default function Clubs() {
             {/* Stats rapides */}
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {[
-                { Icon: Users, val: 18,  label: lang === 'fr' ? 'Clubs affiliés' : 'Affiliated Clubs' },
-                { Icon: Grid3x3, val: totalCourts > 0 ? totalCourts : 65, label: lang === 'fr' ? 'Terrains' : 'Courts' },
-                { Icon: Calendar, val: totalEvents > 0 ? totalEvents : MPL_STATS.tournaments, label: lang === 'fr' ? 'Tournois' : 'Tournaments' },
-                { Icon: MapPin, val: 4,   label: lang === 'fr' ? 'Zones' : 'Zones' },
+                { Icon: Users, val: clubs.length, label: fr ? 'Clubs affiliés' : 'Affiliated Clubs' },
+                { Icon: Grid3x3, val: totalCourts, label: fr ? 'Terrains' : 'Courts' },
+                { Icon: Calendar, val: totalEvents, label: fr ? 'Épreuves 2027' : 'Events 2027' },
+                { Icon: Star, val: totalMajors, label: fr ? 'Majeurs M1000/M1500' : 'M1000/M1500 majors' },
               ].map(({ Icon, val, label }) => (
                 <div key={label} style={{
                   background: 'rgba(255,255,255,0.04)',
@@ -303,7 +361,7 @@ export default function Clubs() {
             </div>
           </div>
 
-          {/* ── Carte interactive des 18 clubs ── */}
+          {/* ── Carte interactive des 17 clubs ── */}
           <Suspense fallback={<div style={{ height: 'clamp(380px, 64vh, 640px)', marginBottom: '40px', borderRadius: '16px', border: '1px solid rgba(74,213,105,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#666', fontSize: '13px' }}>Chargement de la carte…</div>}>
             <ClubsMap />
           </Suspense>
@@ -316,7 +374,7 @@ export default function Clubs() {
               return (
                 <button
                   key={r}
-                  onClick={() => { setActiveRegion(r); setShowAll(false); }}
+                  onClick={() => setActiveRegion(r)}
                   style={{
                     padding: '8px 18px', borderRadius: '24px', cursor: 'pointer',
                     fontSize: '13px', fontWeight: 600, transition: 'all 0.2s',
@@ -327,8 +385,8 @@ export default function Clubs() {
                   }}
                 >
                   {r === 'all'
-                    ? `${t.clubs.filter_all} (18)`
-                    : `${REGION_SHORT[r] ?? ''} ${r}`}
+                    ? `${t.clubs.filter_all} (${regionCount('all')})`
+                    : `${r} (${regionCount(r)})`}
                 </button>
               );
             })}
@@ -426,41 +484,98 @@ export default function Clubs() {
                             </a>
                           </div>
                         )}
-                        {club.contact && (
+                        {club.contact ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#888', fontSize: '13px' }}>
                             <Users size={12} style={{ color: cfg.color, flexShrink: 0 }} />
                             <span>{club.contact}</span>
                           </div>
-                        )}
-                        {club.total_events != null && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#888', fontSize: '13px' }}>
-                            <Calendar size={12} style={{ color: cfg.color, flexShrink: 0 }} />
-                            <span>{club.total_events} {lang === 'fr' ? 'tournois 2026' : 'tournaments 2026'}</span>
+                        ) : (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#666', fontSize: '13px', fontStyle: 'italic' }}>
+                            <Users size={12} style={{ color: cfg.color, flexShrink: 0 }} />
+                            <span>{fr ? 'Contact à venir' : 'Contact coming soon'}</span>
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {/* ── Footer barre activité ── */}
-                    <div style={{
-                      padding: '10px 18px 14px 20px',
-                      borderTop: `1px solid ${cfg.color}0d`,
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                        <span style={{ color: '#555', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Activité</span>
-                        <span style={{ color: cfg.color, fontSize: '11px', fontWeight: 700 }}>
-                          {club.total_events ?? 0}/16
-                        </span>
-                      </div>
-                      <div style={{ height: '3px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-                        <div style={{
-                          height: '100%', borderRadius: '4px',
-                          background: `linear-gradient(90deg, ${cfg.color}70, ${cfg.color})`,
-                          width: `${Math.min(100, ((club.total_events || 0) / 16) * 100)}%`,
-                          transition: 'width 0.6s ease',
-                        }} />
-                      </div>
-                    </div>
+                    {/* ── Programme 2027 ── */}
+                    {(() => {
+                      const program = CLUB_PROGRAMS[club.id];
+                      if (!program) return null;
+                      const slug = MPL_CLUBS.find(c => c.id === club.id)?.slug ?? club.slug;
+                      return (
+                        <div style={{ padding: '12px 18px 16px 20px', borderTop: `1px solid ${cfg.color}14` }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}>
+                            <span style={{ color: '#666', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700 }}>
+                              {fr ? 'Programme 2027' : '2027 programme'}
+                            </span>
+                            <span style={{ color: cfg.color, fontSize: '12px', fontWeight: 800 }}>
+                              {club.total_events} {fr ? 'épreuves' : 'events'}
+                            </span>
+                          </div>
+
+                          {program.majors.map(m => (
+                            <div key={m.date} style={{
+                              display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px',
+                              padding: '6px 9px', borderRadius: '8px',
+                              background: `${PROGRAM_COLORS[m.label]}14`, border: `1px solid ${PROGRAM_COLORS[m.label]}40`,
+                            }}>
+                              <Star size={12} color={PROGRAM_COLORS[m.label]} fill={m.label === 'M1500' ? PROGRAM_COLORS[m.label] : 'none'} />
+                              <span style={{ color: PROGRAM_COLORS[m.label], fontSize: '12px', fontWeight: 900 }}>
+                                {fr ? 'Hôte' : 'Host'} {m.label}
+                              </span>
+                              <span style={{ color: '#ccc', fontSize: '12px', marginLeft: 'auto' }}>{shortDate(m, lang)}</span>
+                            </div>
+                          ))}
+
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '10px' }}>
+                            {program.counts.filter(c => c.label !== 'M1000' && c.label !== 'M1500').map(c => (
+                              <span key={c.label} style={{
+                                color: PROGRAM_COLORS[c.label], background: `${PROGRAM_COLORS[c.label]}14`,
+                                borderRadius: '5px', padding: '2px 7px', fontSize: '11px', fontWeight: 800, whiteSpace: 'nowrap',
+                              }}>
+                                {c.n > 1 ? `${c.n}× ` : ''}{c.label}
+                              </span>
+                            ))}
+                          </div>
+
+                          {program.first && (
+                            <div style={{ color: '#777', fontSize: '12px', marginBottom: '12px' }}>
+                              {fr ? 'Première épreuve : ' : 'First event: '}
+                              <span style={{ color: '#bbb' }}>{program.first.label} · {shortDate(program.first, lang)}</span>
+                            </div>
+                          )}
+
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px' }}>
+                            <button
+                              onClick={() => navigate(`${ROUTE_PATHS.CALENDAR}?club=${slug}`)}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                                padding: '8px 10px', borderRadius: '9px', cursor: 'pointer',
+                                border: `1px solid ${cfg.color}45`, background: `${cfg.color}14`, color: cfg.color,
+                                fontSize: '12px', fontWeight: 800,
+                              }}
+                            >
+                              <Calendar size={13} /> {fr ? 'Calendrier du club' : 'Club calendar'} <ChevronRight size={13} />
+                            </button>
+                            <a
+                              href={`/calendar-2027/clubs/${slug}.png`}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={fr ? 'Visuel officiel 2027 du club' : 'Official 2027 club visual'}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                                padding: '8px 10px', borderRadius: '9px', textDecoration: 'none',
+                                border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', color: '#bbb',
+                                fontSize: '12px', fontWeight: 700,
+                              }}
+                            >
+                              <ImageIcon size={13} /> {fr ? 'Visuel' : 'Visual'}
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                   </div>
                 );
@@ -468,23 +583,10 @@ export default function Clubs() {
             </div>
           )}
 
-          {/* ── Count + Show all ── */}
           {!loading && (
-            <div style={{ textAlign: 'center', marginTop: '28px' }}>
-              <p style={{ color: '#555', fontSize: '13px', marginBottom: '16px' }}>
-                {displayed.length} / {clubs.length} {lang === 'fr' ? 'clubs affichés' : 'clubs shown'}
-              </p>
-              {!showAll && clubs.length > 9 && (
-                <button
-                  onClick={() => setShowAll(true)}
-                  className="mpl-btn-outline"
-                  style={{ padding: '11px 28px', fontSize: '14px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-                >
-                  {t.clubs.see_all} ({clubs.length - 9} {lang === 'fr' ? 'de plus' : 'more'})
-                  <ChevronRight size={15} />
-                </button>
-              )}
-            </div>
+            <p style={{ textAlign: 'center', color: '#555', fontSize: '13px', marginTop: '28px' }}>
+              {displayed.length} {fr ? 'clubs affichés' : 'clubs shown'}
+            </p>
           )}
 
         </div>

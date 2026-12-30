@@ -6,22 +6,19 @@ import { useI18n } from '@/hooks/useI18n';
 import { useSeo } from '@/hooks/useSeo';
 import { CATEGORY_CONFIG, MPL_STATS } from '@/lib/index';
 import type { TournamentCategory } from '@/lib/index';
+import { MPL_TOURNAMENTS } from '@/data/mpl2027';
+
+// Chiffres de la saison calculés depuis le calendrier (src/data/mpl2027.ts), jamais écrits en dur
+const countEvents = (tag: string) => new Set(MPL_TOURNAMENTS.filter(t => (t.event_id ?? t.id).includes(`-${tag}-`)).map(t => t.event_id ?? t.id)).size;
+const N_M1000 = countEvents('M1000'), N_M1500 = countEvents('M1500'), N_JUNIOR = countEvents('JUNIOR');
+const SEASON_START = MPL_TOURNAMENTS.map(t => t.date).sort()[0];
+const SEASON_END = MPL_TOURNAMENTS.map(t => t.end_date ?? t.date).sort().slice(-1)[0];
+const dayMonth = (iso: string, lang: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 // ══════════════════════════════════════════════════════════════════
 // POINTS RÉELS — source : Points Allocation.xlsx (MPL 2026)
 // Colonne choisie : 13-16 équipes (exemple 16 équipes)
 // ══════════════════════════════════════════════════════════════════
-
-// Points pour chaque position finale avec 13-16 équipes au tournoi
-const POINTS_16: Record<TournamentCategory, number[]> = {
-  M25:   [25, 18, 16, 15, 14, 13, 12, 11, 10, 9, 7, 5, 4, 3, 2, 1],
-  M100:  [100, 70, 60, 55, 45, 40, 35, 30, 25, 21, 18, 15, 10, 5, 3, 1],
-  M250:  [250, 175, 150, 138, 113, 100, 88, 75, 63, 53, 45, 38, 25, 13, 8, 3],
-  M500:  [500, 350, 300, 275, 225, 200, 175, 150, 125, 105, 90, 75, 50, 25, 15, 5],
-  M1000: [1000, 700, 600, 550, 450, 400, 350, 300, 250, 210, 180, 150, 100, 50, 30, 10],
-  // M50 n'a pas sa propre feuille — on utilise moitié M100
-  M50:   [50, 35, 30, 28, 23, 20, 18, 15, 13, 11, 9, 8, 5, 3, 2, 1],
-};
 
 // Colonnes de taille de tournoi disponibles
 const SIZE_COLUMNS = [
@@ -35,7 +32,8 @@ const SIZE_COLUMNS = [
 ];
 
 // Points complets par catégorie ET par taille de tournoi (16 lignes max)
-const FULL_POINTS: Record<TournamentCategory, Record<string, (number | null)[]>> = {
+// 2027 (Cahier des Charges II.11) : M1500 = M1000 × 1,5 · Mixte 250 = M250 · Mixte 500 = M500
+const FULL_POINTS_BASE: Record<Exclude<TournamentCategory, 'M1500'>, Record<string, (number | null)[]>> = {
   M25: {
     '4-8':   [25,15,12,9,6,4,2,1,null,null,null,null,null,null,null,null],
     '9-12':  [25,17,15,13,11,9,7,5,4,3,2,1,null,null,null,null],
@@ -92,6 +90,27 @@ const FULL_POINTS: Record<TournamentCategory, Record<string, (number | null)[]>>
   },
 };
 
+const FULL_POINTS: Record<TournamentCategory, Record<string, (number | null)[]>> = {
+  ...FULL_POINTS_BASE,
+  M1500: Object.fromEntries(
+    Object.entries(FULL_POINTS_BASE.M1000).map(([size, pts]) => [size, pts.map(p => (p === null ? null : Math.round(p * 1.5)))]),
+  ),
+};
+
+// Sélecteur du barème : les Mixtes reprennent le barème de leur niveau
+type PointsChoice = TournamentCategory | 'MX250' | 'MX500';
+const POINTS_CHOICES: { key: PointsChoice; label: string; base: TournamentCategory; color: string }[] = [
+  { key: 'M25', label: 'M25', base: 'M25', color: '#10b981' },
+  { key: 'M50', label: 'M50', base: 'M50', color: '#3b82f6' },
+  { key: 'M100', label: 'M100', base: 'M100', color: '#f59e0b' },
+  { key: 'M250', label: 'M250', base: 'M250', color: '#ef4444' },
+  { key: 'M500', label: 'M500', base: 'M500', color: '#8b5cf6' },
+  { key: 'M1000', label: 'M1000', base: 'M1000', color: '#dc2626' },
+  { key: 'M1500', label: 'M1500', base: 'M1500', color: '#facc15' },
+  { key: 'MX250', label: 'Mixte 250', base: 'M250', color: '#a78bfa' },
+  { key: 'MX500', label: 'Mixte 500', base: 'M500', color: '#c084fc' },
+];
+
 // Formats de jeu officiels
 const GAME_FORMATS = [
   { id: 'A', desc_fr: '3 sets à 6 jeux',                                        desc_en: '3 sets to 6 games' },
@@ -104,8 +123,8 @@ const GAME_FORMATS = [
 // Structure tableau par catégorie
 const TOURNAMENT_STRUCTURE: Record<TournamentCategory, {
   selection: 'registration' | 'ranking';
-  min_courts: number;
-  min_teams: number;
+  min_courts: number | null;
+  min_teams: number | null;
   format_fr: string;
   format_en: string;
 }> = {
@@ -115,14 +134,18 @@ const TOURNAMENT_STRUCTURE: Record<TournamentCategory, {
   M250:  { selection: 'registration', min_courts: 2, min_teams: 8,  format_fr: 'Qualifs C-D · R16 C-D · R8 B-C · Semi B-C · Finale A-C · Ranking D-E', format_en: 'Quals C-D · R16 C-D · R8 B-C · Semi B-C · Final A-C · Ranking D-E' },
   M500:  { selection: 'ranking',      min_courts: 3, min_teams: 8,  format_fr: 'Qualifs C-D · R32 C-D · R16 C-D · R8 C · Semi B · Finale A · Ranking C-D-E', format_en: 'Quals C-D · R32 C-D · R16 C-D · R8 C · Semi B · Final A · Ranking C-D-E' },
   M1000: { selection: 'ranking',      min_courts: 4, min_teams: 16, format_fr: 'Qualifs C-D · R32 C-D · R16 C-D · R8 C · Semi B · Finale A · Ranking C-D-E', format_en: 'Quals C-D · R32 C-D · R16 C-D · R8 C · Semi B · Final A · Ranking C-D-E' },
+  M1500: { selection: 'ranking',      min_courts: null, min_teams: null, format_fr: 'Format fixé par la Padel Federation / MPL pour chaque événement (vendredi, samedi et dimanche, extension possible au jeudi)', format_en: 'Format set by the Padel Federation / MPL for each event (Friday to Sunday, possible Thursday extension)' },
 };
 
-// Accès aux tournois (source: who can access.jpeg)
+// Accès aux tournois 2027 — Annexe A du contrat d'affiliation MPL 2027 (décision du 05/11/2026)
+// Seuils en PLACES au classement officiel (1 = meilleur joueur), pas en points.
+// indiv = place individuelle minimale de chaque joueur · sum = somme minimale des places des deux joueurs
 const ACCESS_TABLE = [
-  { cat: 'M25',  men_pair: 600,  men_indiv: 250, women_pair: 350, women_indiv: 150 },
-  { cat: 'M50',  men_pair: 300,  men_indiv: 125, women_pair: 175, women_indiv: 75  },
-  { cat: 'M100', men_pair: 150,  men_indiv: 60,  women_pair: 100, women_indiv: 40  },
-  { cat: 'M250', men_pair: 50,   men_indiv: null, women_pair: 40,  women_indiv: null },
+  { cat: 'M25',  men_indiv: 300,  men_sum: 650, women_indiv: 100,  women_sum: 300 },
+  { cat: 'M50',  men_indiv: 200,  men_sum: 450, women_indiv: 75,   women_sum: 175 },
+  { cat: 'M100', men_indiv: 150,  men_sum: 350, women_indiv: 40,   women_sum: 100 },
+  { cat: 'M250', men_indiv: 75,   men_sum: 200, women_indiv: 15,   women_sum: 60  },
+  { cat: 'M500', men_indiv: null, men_sum: 50,  women_indiv: null, women_sum: 30  },
 ];
 
 // Niveaux de padel
@@ -158,19 +181,19 @@ export default function Ligue() {
   const { t, lang } = useI18n();
   useSeo({
     title: "La Ligue — Mauritius Padel League | Organisation et Règles",
-    description: "La Mauritius Padel League (MPL) : organisation, règles des tournois, formats de jeu, conditions d'accès. Padel à Maurice sous l'égide de la MSRA.",
-    keywords: "mauritius padel league, ligue padel mauritius, regles padel mauritius, MSRA padel",
+    description: "La Mauritius Padel League (MPL) 2027 : organisation de la saison, règles des tournois, formats de jeu, conditions d'accès par classement, barème de points M25 à M1500. Padel à Maurice sous l'égide de la Padel Federation.",
+    keywords: "mauritius padel league, ligue padel mauritius, regles padel mauritius, Padel Federation Maurice",
     canonical: "https://padelleague.mu/#/ligue",
   });
   const categories = Object.entries(CATEGORY_CONFIG) as [TournamentCategory, typeof CATEGORY_CONFIG[TournamentCategory]][];
   const icons = ['🏆', '🤝', '🌱', '⚡'];
 
   const [selectedSize, setSelectedSize] = useState<string>('13-16');
-  const [selectedCat, setSelectedCat] = useState<TournamentCategory | 'MIXED' | 'JUNIOR'>('M100');
+  const [selectedChoice, setSelectedChoice] = useState<PointsChoice>('M100');
+  const choice = POINTS_CHOICES.find(c => c.key === selectedChoice) ?? POINTS_CHOICES[2];
+  const selectedCat = choice.base;
 
-  // Mixte et Junior ont un bareme specifique (pas dans FULL_POINTS) : message au lieu du tableau.
-  const hasScale = selectedCat in FULL_POINTS;
-  const pointsForDisplay = hasScale ? FULL_POINTS[selectedCat as TournamentCategory][selectedSize] ?? [] : [];
+  const pointsForDisplay = FULL_POINTS[selectedCat]?.[selectedSize] ?? [];
   const maxPos = pointsForDisplay.filter(p => p !== null).length;
 
   return (
@@ -214,10 +237,10 @@ export default function Ligue() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}
             style={{ display: 'flex', gap: '48px', flexWrap: 'wrap', marginTop: '56px' }}
           >
-            <StatBubble value="18"  label={lang === 'fr' ? 'Clubs membres' : 'Member clubs'} />
-            <StatBubble value="65"  label={lang === 'fr' ? 'Terrains' : 'Courts'} color="#3b82f6" />
-            <StatBubble value={MPL_STATS.tournaments.toString()} label={lang === 'fr' ? 'Tournois / saison' : 'Tournaments / season'} color="#8b5cf6" />
-            <StatBubble value="4"   label={lang === 'fr' ? 'Régions' : 'Regions'} color="#f59e0b" />
+            <StatBubble value={String(MPL_STATS.clubs)}  label={lang === 'fr' ? 'Clubs membres' : 'Member clubs'} />
+            <StatBubble value={String(MPL_STATS.courts)} label={lang === 'fr' ? 'Terrains' : 'Courts'} color="#3b82f6" />
+            <StatBubble value={String(MPL_STATS.tournaments)} label={lang === 'fr' ? 'Épreuves en 2027' : 'Events in 2027'} color="#8b5cf6" />
+            <StatBubble value="10" label={lang === 'fr' ? 'Catégories' : 'Categories'} color="#facc15" />
           </motion.div>
         </div>
       </section>
@@ -230,8 +253,8 @@ export default function Ligue() {
           </h2>
           <p style={{ color: '#a0a0a0', marginBottom: '36px', fontSize: '15px' }}>
             {lang === 'fr'
-              ? 'Règles officielles de la Mauritius Padel League sous l\'égide de la MSRA'
-              : 'Official rules of the Mauritius Padel League under the MSRA'}
+              ? 'Règles officielles de la Mauritius Padel League sous l\'égide de la Padel Federation'
+              : 'Official rules of the Mauritius Padel League under the Padel Federation'}
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: '20px', marginBottom: '32px' }}>
@@ -263,9 +286,11 @@ export default function Ligue() {
               </h3>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {[
-                  { text: lang === 'fr' ? 'Seuls les joueurs licenciés à la Fédération peuvent participer' : 'Only players licensed with the Federation can participate' },
-                  { text: lang === 'fr' ? 'Clubs affiliés à la Fédération pour M25/M50/M100/M250/Mixed/Junior' : 'Federation-affiliated clubs organize M25/M50/M100/M250/Mixed/Junior' },
-                  { text: lang === 'fr' ? 'M500/M1000 organisés par la MPL sous l\'égide de la MSRA' : 'M500/M1000 organized by MPL under the MSRA' },
+                  { text: lang === 'fr' ? 'Seuls les joueurs titulaires d\'une licence Padel Federation / MPL valide (annuelle ou one-off) peuvent participer' : 'Only players holding a valid Padel Federation / MPL licence (annual or one-off) can take part' },
+                  { text: lang === 'fr' ? 'M25 à M500, Mixte 250 et Mixte 500 : organisés par les clubs affiliés, inscription auprès du club' : 'M25 to M500, Mixed 250 and Mixed 500: run by affiliated clubs, register with the club' },
+                  { text: lang === 'fr' ? 'M1000, M1500 et Juniors associés : supervisés par la Padel Federation / MPL, inscription uniquement auprès de la Padel Federation / MPL' : 'M1000, M1500 and associated Juniors: supervised by the Padel Federation / MPL, registration with the Padel Federation / MPL only' },
+                  { text: lang === 'fr' ? 'M500, M1000 et M1500 : priorité par classement · autres catégories : par ordre d\'inscription' : 'M500, M1000 and M1500: priority by ranking · other categories: first come, first served' },
+                  { text: lang === 'fr' ? 'M1000 et M1500 ouverts aux joueurs internationaux (licence one-off, tête de série d\'après le classement FIP ou national)' : 'M1000 and M1500 open to international players (one-off licence, seeded on FIP or national ranking)' },
                   { text: lang === 'fr' ? 'Le classement MPL est le classement officiel national — seuls les tournois MPL homologués y contribuent' : 'The MPL ranking is the official national ranking — only MPL-sanctioned tournaments contribute to it' },
                 ].map((item, i) => (
                   <li key={i} style={{ display: 'flex', gap: '10px', color: '#a0a0a0', fontSize: '14px', lineHeight: 1.5 }}>
@@ -295,6 +320,99 @@ export default function Ligue() {
                 </div>
               ))}
             </GlassCard>
+          </div>
+        </div>
+      </section>
+
+      {/* ── ORGANISATION DE LA SAISON 2027 (Cahier des Charges II.3 / II.4) ── */}
+      <section style={{ padding: '80px 24px', background: 'linear-gradient(180deg, #0c0c0c 0%, #0a0a0a 100%)', borderTop: '1px solid rgba(250,204,21,0.12)' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', minWidth: '320px' }}>
+          <h2 style={{ fontSize: 'clamp(24px,3vw,36px)', fontWeight: 800, color: 'white', margin: '0 0 12px' }}>
+            🗓️ {lang === 'fr' ? 'Organisation de la saison 2027' : 'How the 2027 season works'}
+          </h2>
+          <p style={{ color: '#a0a0a0', marginBottom: '32px', fontSize: '15px', maxWidth: '760px', lineHeight: 1.6 }}>
+            {lang === 'fr'
+              ? `Du ${dayMonth(SEASON_START, 'fr')} au ${dayMonth(SEASON_END, 'fr')} 2027 : ${MPL_STATS.tournaments} épreuves dans ${MPL_STATS.clubs} clubs, avec ${N_M1000} M1000 et ${N_M1500} M1500 répartis sur l'année.`
+              : `From ${dayMonth(SEASON_START, 'en')} to ${dayMonth(SEASON_END, 'en')} 2027: ${MPL_STATS.tournaments} events in ${MPL_STATS.clubs} clubs, with ${N_M1000} M1000 and ${N_M1500} M1500 spread across the year.`}
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 270px),1fr))', gap: '18px' }}>
+            {[
+              {
+                color: '#4ad569', icon: '📅',
+                title_fr: 'Épreuves ordinaires', title_en: 'Regular events',
+                cats: 'M25 · M50 · M100 · M250 · M500 · Mixte 250 · Mixte 500',
+                items_fr: [
+                  'Programmées le samedi',
+                  'Vendredi complémentaire possible si les inscriptions le justifient',
+                  'Tableaux Messieurs / Dames, ou Messieurs seul (une épreuve par catégorie et par club)',
+                ],
+                items_en: [
+                  'Scheduled on Saturday',
+                  'Extra Friday possible when entries justify it',
+                  'Men / Women draws, or Men only (one event per category and club)',
+                ],
+              },
+              {
+                color: '#facc15', icon: '★',
+                title_fr: 'Majeurs M1000 et M1500', title_en: 'M1000 and M1500 majors',
+                cats: lang === 'fr' ? `${N_M1000} M1000 · ${N_M1500} M1500 (mars, juin, août, novembre)` : `${N_M1000} M1000 · ${N_M1500} M1500 (March, June, August, November)`,
+                items_fr: [
+                  'M1000 : vendredi et samedi ; M1500 : vendredi, samedi et dimanche. Extension possible au jeudi (et au dimanche pour les M1000) selon le nombre d\'équipes',
+                  'Messieurs / Dames, ouverts aux joueurs internationaux',
+                  'Supervisés par la Padel Federation / MPL, avec juge-arbitre',
+                ],
+                items_en: [
+                  'M1000: Friday and Saturday; M1500: Friday to Sunday. Possible Thursday extension (and Sunday for M1000) depending on entries',
+                  'Men / Women, open to international players',
+                  'Supervised by the Padel Federation / MPL, with a referee',
+                ],
+              },
+              {
+                color: '#fb923c', icon: '⭐',
+                title_fr: 'Juniors U11 · U13 · U15', title_en: 'Juniors U11 · U13 · U15',
+                cats: lang === 'fr' ? `${N_JUNIOR} tournois Juniors` : `${N_JUNIOR} Junior tournaments`,
+                items_fr: [
+                  'Le samedi de chaque M1000 et M1500, dans le club hôte',
+                  'Programme et supervision sportive par la Padel Federation / MPL',
+                  'Inscription auprès de la Padel Federation / MPL',
+                ],
+                items_en: [
+                  'On the Saturday of each M1000 and M1500, at the host club',
+                  'Programme and sporting supervision by the Padel Federation / MPL',
+                  'Registration with the Padel Federation / MPL',
+                ],
+              },
+              {
+                color: '#60a5fa', icon: '🛡️',
+                title_fr: 'Week-ends protégés', title_en: 'Protected weekends',
+                cats: lang === 'fr' ? 'Équilibre du calendrier' : 'Calendar balance',
+                items_fr: [
+                  'Aucun M250, M500, Mixte 250 ni Mixte 500 le week-end d\'un M1000 ou d\'un M1500, sur toute l\'île',
+                  'Au plus deux épreuves M25 / M50 / M100 ces week-ends-là',
+                  'Au moins 56 jours entre deux épreuves d\'une même catégorie dans un même club',
+                ],
+                items_en: [
+                  'No M250, M500, Mixed 250 or Mixed 500 on an M1000 or M1500 weekend, island-wide',
+                  'At most two M25 / M50 / M100 events on those weekends',
+                  'At least 56 days between two events of the same category at the same club',
+                ],
+              },
+            ].map(block => (
+              <GlassCard key={block.title_fr} style={{ padding: '24px', borderTop: `3px solid ${block.color}` }}>
+                <div style={{ fontSize: '22px', color: block.color, marginBottom: '8px' }}>{block.icon}</div>
+                <h3 style={{ color: 'white', fontWeight: 800, fontSize: '16px', margin: '0 0 4px' }}>
+                  {lang === 'fr' ? block.title_fr : block.title_en}
+                </h3>
+                <div style={{ color: block.color, fontSize: '12px', fontWeight: 700, marginBottom: '14px' }}>{block.cats}</div>
+                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {(lang === 'fr' ? block.items_fr : block.items_en).map((item, j) => (
+                    <li key={j} style={{ display: 'flex', gap: '9px', color: '#a0a0a0', fontSize: '13px', lineHeight: 1.5 }}>
+                      <span style={{ color: block.color, flexShrink: 0 }}>▸</span>{item}
+                    </li>
+                  ))}
+                </ul>
+              </GlassCard>
+            ))}
           </div>
         </div>
       </section>
@@ -347,8 +465,8 @@ export default function Ligue() {
                           {s.selection === 'ranking' ? (lang === 'fr' ? '🏆 Classement' : '🏆 Ranking') : (lang === 'fr' ? '📝 Inscription' : '📝 Registration')}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#a0a0a0', fontFamily: 'JetBrains Mono,monospace', fontSize: '14px' }}>{s.min_courts}</td>
-                      <td style={{ padding: '10px 14px', color: '#a0a0a0', fontFamily: 'JetBrains Mono,monospace', fontSize: '14px' }}>{s.min_teams}</td>
+                      <td style={{ padding: '10px 14px', color: '#a0a0a0', fontFamily: 'JetBrains Mono,monospace', fontSize: '14px' }}>{s.min_courts ?? '—'}</td>
+                      <td style={{ padding: '10px 14px', color: '#a0a0a0', fontFamily: 'JetBrains Mono,monospace', fontSize: '14px' }}>{s.min_teams ?? '—'}</td>
                       <td style={{ padding: '10px 14px', color: '#666', fontSize: '12px' }}>
                         {lang === 'fr' ? s.format_fr : s.format_en}
                       </td>
@@ -361,23 +479,49 @@ export default function Ligue() {
         </div>
       </section>
 
-      {/* ── ACCÈS AUX TOURNOIS ── */}
+      {/* ── ACCÈS AUX TOURNOIS (Annexe A 2027) ── */}
       <section style={{ padding: '80px 24px', background: '#0f0f0f' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', minWidth: '320px' }}>
           <h2 style={{ fontSize: 'clamp(24px,3vw,36px)', fontWeight: 800, color: 'white', margin: '0 0 12px' }}>
-            🎫 {lang === 'fr' ? 'Conditions d\'Accès' : 'Access Requirements'}
+            🎫 {lang === 'fr' ? 'Conditions d\'Accès 2027' : '2027 Access Requirements'}
           </h2>
-          <p style={{ color: '#a0a0a0', marginBottom: '36px', fontSize: '15px' }}>
+          <p style={{ color: '#a0a0a0', marginBottom: '28px', fontSize: '15px', maxWidth: '780px', lineHeight: 1.6 }}>
             {lang === 'fr'
-              ? 'Classement minimum requis pour s\'inscrire à chaque niveau de tournoi'
-              : 'Minimum ranking required to register for each tournament level'}
+              ? 'Les catégories M25 à M250 et le Mixte 250 sont réservées aux joueurs débutants et intermédiaires pour leur permettre de progresser. Les seuils portent sur la place au classement officiel (1 = meilleur joueur), et non sur les points.'
+              : 'M25 to M250 and Mixed 250 are reserved for beginner and intermediate players so they can progress. Thresholds apply to the position in the official ranking (1 = best player), not to points.'}
           </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 260px),1fr))', gap: '14px', marginBottom: '28px' }}>
+            {[
+              {
+                color: '#4ad569', title_fr: 'M25 à M250 : deux conditions', title_en: 'M25 to M250: two conditions',
+                fr: 'Chaque joueur doit être classé à la place indiquée ou au-delà, ET la somme des places des deux joueurs doit atteindre le minimum. Une seule condition manquée et la paire est refusée.',
+                en: 'Each player must be ranked at the given position or beyond, AND the sum of both positions must reach the minimum. Miss one condition and the pair is refused.',
+              },
+              {
+                color: '#8b5cf6', title_fr: 'M500 : la somme seulement', title_en: 'M500: sum only',
+                fr: 'Aucune condition individuelle : seule la somme des places doit atteindre 50 (Messieurs) ou 30 (Dames). Deux des tout meilleurs joueurs ne peuvent pas jouer ensemble.',
+                en: 'No individual condition: only the sum of positions must reach 50 (Men) or 30 (Women). Two of the very best players cannot pair up.',
+              },
+              {
+                color: '#a78bfa', title_fr: 'Mixte 250', title_en: 'Mixed 250',
+                fr: 'Le joueur ne doit pas être dans le Top 50 Messieurs, et la joueuse pas dans le Top 30 Dames. Le Mixte 500, les M1000 et les M1500 sont ouverts à tous les licenciés.',
+                en: 'The man must not be in the Men’s Top 50, and the woman not in the Women’s Top 30. Mixed 500, M1000 and M1500 are open to all licensed players.',
+              },
+            ].map(card => (
+              <GlassCard key={card.title_fr} style={{ padding: '20px', borderLeft: `3px solid ${card.color}` }}>
+                <h3 style={{ color: card.color, fontWeight: 800, fontSize: '14px', margin: '0 0 8px' }}>{lang === 'fr' ? card.title_fr : card.title_en}</h3>
+                <p style={{ color: '#a0a0a0', fontSize: '13px', lineHeight: 1.55, margin: 0 }}>{lang === 'fr' ? card.fr : card.en}</p>
+              </GlassCard>
+            ))}
+          </div>
+
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '500px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '560px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(74,213,105,0.15)' }}>
                   <th style={{ padding: '12px 16px', textAlign: 'left', color: '#666', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    {lang === 'fr' ? 'Division' : 'Division'}
+                    {lang === 'fr' ? 'Condition' : 'Condition'}
                   </th>
                   {ACCESS_TABLE.map(a => (
                     <th key={a.cat} style={{ padding: '12px 16px', textAlign: 'center' }}>
@@ -388,10 +532,10 @@ export default function Ligue() {
               </thead>
               <tbody>
                 {[
-                  { label_fr: '👨 Hommes — Classement cumulé paire', label_en: '👨 Men — Cumulative pair ranking', key: 'men_pair' },
-                  { label_fr: '👨 Hommes — Classement individuel', label_en: '👨 Men — Individual ranking', key: 'men_indiv' },
-                  { label_fr: '👩 Femmes — Classement cumulé paire', label_en: '👩 Women — Cumulative pair ranking', key: 'women_pair' },
-                  { label_fr: '👩 Femmes — Classement individuel', label_en: '👩 Women — Individual ranking', key: 'women_indiv' },
+                  { label_fr: '👨 Messieurs — place individuelle min.', label_en: '👨 Men — minimum individual position', key: 'men_indiv' },
+                  { label_fr: '👨 Messieurs — somme min. des places', label_en: '👨 Men — minimum sum of positions', key: 'men_sum' },
+                  { label_fr: '👩 Dames — place individuelle min.', label_en: '👩 Women — minimum individual position', key: 'women_indiv' },
+                  { label_fr: '👩 Dames — somme min. des places', label_en: '👩 Women — minimum sum of positions', key: 'women_sum' },
                 ].map((row, ri) => (
                   <tr key={row.key} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', background: ri % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)' }}>
                     <td style={{ padding: '12px 16px', color: '#a0a0a0', fontSize: '13px' }}>
@@ -401,7 +545,7 @@ export default function Ligue() {
                       const val = a[row.key as keyof typeof a];
                       return (
                         <td key={a.cat} style={{ padding: '12px 16px', textAlign: 'center', fontFamily: 'JetBrains Mono,monospace', fontSize: '14px', fontWeight: 600, color: val ? '#4ad569' : '#333' }}>
-                          {val ?? '—'}
+                          {val ? (row.key.endsWith('indiv') ? `${val}${lang === 'fr' ? 'e' : 'th'}+` : `≥ ${val}`) : '—'}
                         </td>
                       );
                     })}
@@ -410,8 +554,40 @@ export default function Ligue() {
               </tbody>
             </table>
           </div>
-          <p style={{ color: '#555', fontSize: '12px', marginTop: '12px' }}>
-            * {lang === 'fr' ? 'M500/M1000 : sélection sur classement, sans minimum. Mixed & Junior : accès libre aux licenciés.' : 'M500/M1000: ranking-based selection, no minimum. Mixed & Junior: open to all licensed players.'}
+
+          {/* Exemples (Annexe A.6) */}
+          <h3 style={{ color: '#a0a0a0', fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '2px', margin: '32px 0 14px' }}>
+            {lang === 'fr' ? 'Exemples (Messieurs)' : 'Examples (Men)'}
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 260px),1fr))', gap: '10px' }}>
+            {[
+              { ok: true,  cat: 'M50',  fr: 'Joueurs classés 230e et 310e : tous deux au-delà de la 200e place, somme 540 (≥ 450).', en: 'Players ranked 230th and 310th: both beyond 200th, sum 540 (≥ 450).' },
+              { ok: false, cat: 'M50',  fr: 'Joueurs classés 20e et 480e : somme 500, mais le 20e est avant la 200e place.', en: 'Players ranked 20th and 480th: sum 500, but the 20th is ahead of 200th.' },
+              { ok: true,  cat: 'M100', fr: 'Joueur classé 160e + joueur non classé (compté à la place qui suit le dernier classé) : paire admise.', en: 'Player ranked 160th + unranked player (counted one place after the last ranked): pair accepted.' },
+              { ok: false, cat: 'M500', fr: 'Joueurs classés 5e et 30e : somme 35, inférieure à 50.', en: 'Players ranked 5th and 30th: sum 35, below 50.' },
+              { ok: true,  cat: 'M500', fr: 'Joueurs classés 5e et 48e : somme 53 (≥ 50).', en: 'Players ranked 5th and 48th: sum 53 (≥ 50).' },
+              { ok: false, cat: 'Mixte 250', fr: 'Un joueur classé 45e chez les Messieurs ne peut pas jouer le Mixte 250 ; il peut jouer le Mixte 500.', en: 'A man ranked 45th cannot play Mixed 250; he can play Mixed 500.' },
+            ].map((ex, i) => (
+              <div key={i} style={{
+                display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '12px 14px', borderRadius: '10px',
+                background: ex.ok ? 'rgba(74,213,105,0.05)' : 'rgba(255,107,107,0.05)',
+                border: `1px solid ${ex.ok ? 'rgba(74,213,105,0.2)' : 'rgba(255,107,107,0.2)'}`,
+              }}>
+                <span style={{ fontSize: '14px', flexShrink: 0 }}>{ex.ok ? '✅' : '⛔'}</span>
+                <div>
+                  <div style={{ color: ex.ok ? '#4ad569' : '#ff6b6b', fontSize: '11px', fontWeight: 800, marginBottom: '3px' }}>
+                    {ex.cat} · {ex.ok ? (lang === 'fr' ? 'paire admise' : 'pair accepted') : (lang === 'fr' ? 'paire refusée' : 'pair refused')}
+                  </div>
+                  <div style={{ color: '#a0a0a0', fontSize: '13px', lineHeight: 1.5 }}>{lang === 'fr' ? ex.fr : ex.en}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p style={{ color: '#555', fontSize: '12px', marginTop: '16px', lineHeight: 1.6 }}>
+            * {lang === 'fr'
+              ? 'Référence : dernier classement mensuel publié à la clôture des inscriptions, séparément chez les Messieurs et chez les Dames. Un joueur non classé n\'est soumis à aucune exclusion individuelle. Le club organisateur vérifie l\'éligibilité et publie la liste des paires admises ; toute contestation est tranchée par une commission sportive de la Padel Federation. Les seuils peuvent être révisés en cours de saison, avec un préavis de 30 jours.'
+              : 'Reference: latest monthly ranking published when entries close, separately for Men and Women. An unranked player faces no individual exclusion. The organising club checks eligibility and publishes the list of accepted pairs; any dispute is decided by a Padel Federation sports committee. Thresholds may be revised during the season with 30 days\' notice.'}
           </p>
         </div>
       </section>
@@ -424,8 +600,8 @@ export default function Ligue() {
           </h2>
           <p style={{ color: '#a0a0a0', marginBottom: '32px', fontSize: '15px' }}>
             {lang === 'fr'
-              ? 'Points attribués selon la position finale et le nombre d\'équipes inscrits'
-              : 'Points awarded according to final position and number of registered teams'}
+              ? 'Points attribués selon la position finale et le nombre d\'équipes inscrites. En 2027 : le M1500 vaut le barème M1000 × 1,5 ; le Mixte 250 et le Mixte 500 reprennent les barèmes M250 et M500 et alimentent le classement Mixte.'
+              : 'Points awarded according to final position and number of registered teams. In 2027: M1500 = M1000 scale × 1.5; Mixed 250 and Mixed 500 use the M250 and M500 scales and count towards the Mixed ranking.'}
           </p>
 
           {/* Sélecteurs */}
@@ -435,18 +611,17 @@ export default function Ligue() {
                 {lang === 'fr' ? 'Catégorie' : 'Category'}
               </span>
               <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
-                {(['M25','M50','M100','M250','M500','M1000', 'MIXED', 'JUNIOR'] as (TournamentCategory | 'MIXED' | 'JUNIOR')[]).map(cat => {
-                  const cfg = CATEGORY_CONFIG[cat as TournamentCategory] ?? { color: cat === 'MIXED' ? '#a78bfa' : '#fb923c' };
-                  const catLabel = cat === 'MIXED' ? 'Mixte' : cat === 'JUNIOR' ? 'Junior' : cat;
+                {POINTS_CHOICES.map(c => {
+                  const active = selectedChoice === c.key;
                   return (
-                    <button key={cat} onClick={() => setSelectedCat(cat)} style={{
-                      background: selectedCat === cat ? cfg.color : 'transparent',
-                      color: selectedCat === cat ? '#0a0a0a' : cfg.color,
-                      border: `1px solid ${cfg.color}`,
+                    <button key={c.key} onClick={() => setSelectedChoice(c.key)} style={{
+                      background: active ? c.color : 'transparent',
+                      color: active ? '#0a0a0a' : c.color,
+                      border: `1px solid ${c.color}`,
                       borderRadius: '8px', padding: '5px 14px', fontSize: '12px',
                       fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
                     }}>
-                      {catLabel}
+                      {c.label}
                     </button>
                   );
                 })}
@@ -475,13 +650,11 @@ export default function Ligue() {
 
           {/* Badge info */}
           <div style={{ background: 'rgba(74,213,105,0.05)', border: '1px solid rgba(74,213,105,0.15)', borderRadius: '10px', padding: '12px 20px', marginBottom: '24px', display: 'inline-flex', gap: '12px', alignItems: 'center' }}>
-            <CategoryBadge category={selectedCat === 'MIXED' ? 'Mixte' : selectedCat === 'JUNIOR' ? 'Junior' : selectedCat} size="sm" />
+            <span style={{ color: choice.color, background: choice.color + "1f", border: "1px solid " + choice.color + "55", borderRadius: "6px", padding: "3px 9px", fontSize: "12px", fontWeight: 800 }}>{choice.label}</span>
             <span style={{ color: '#a0a0a0', fontSize: '13px' }}>
-              {!hasScale
-                ? (lang === 'fr' ? 'Barème spécifique, voir le règlement.' : 'Specific points scale, see the rules.')
-                : lang === 'fr'
-                  ? `Tournoi avec ${selectedSize} équipes — ${maxPos} positions rémunérées`
-                  : `Tournament with ${selectedSize} teams — ${maxPos} paid positions`}
+              {lang === 'fr'
+                ? `Tournoi avec ${selectedSize} équipes — ${maxPos} positions rémunérées`
+                : `Tournament with ${selectedSize} teams — ${maxPos} paid positions`}
             </span>
             {(selectedCat === 'M500' || selectedCat === 'M1000') && (
               <span style={{ color: '#f59e0b', fontSize: '12px', fontWeight: 600 }}>
@@ -491,7 +664,7 @@ export default function Ligue() {
           </div>
 
           {/* Tableau de points */}
-          {hasScale && <div style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '400px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(74,213,105,0.2)' }}>
@@ -512,7 +685,7 @@ export default function Ligue() {
                   const pos = i + 1;
                   const isTop3 = pos <= 3;
                   const medals = ['🥇', '🥈', '🥉'];
-                  const cfg = CATEGORY_CONFIG[selectedCat as TournamentCategory];
+                  const cfg = { color: choice.color };
                   let phaseFr = '';
                   let phaseEn = '';
                   if (pos === 1)      { phaseFr = 'Vainqueur'; phaseEn = 'Winner'; }
@@ -540,7 +713,7 @@ export default function Ligue() {
                 })}
               </tbody>
             </table>
-          </div>}
+          </div>
         </div>
       </section>
 
@@ -556,28 +729,28 @@ export default function Ligue() {
                 icon: '🏆', color: '#f59e0b',
                 title_fr: 'Hommes / Femmes', title_en: 'Men / Women',
                 items_fr: [
-                  '10 meilleurs scores sur les 12 derniers mois (8 jusqu’en novembre 2026)',
+                  '10 meilleurs scores sur les 12 derniers mois (depuis décembre 2026)',
                   'Classement mis à jour chaque mois',
-                  'Tournois M25, M50, M100, M250, M500, M1000',
+                  'Tournois M25, M50, M100, M250, M500, M1000, M1500',
                 ],
                 items_en: [
-                  'Best 10 scores over the last 12 months (8 until November 2026)',
+                  'Best 10 scores over the last 12 months (since December 2026)',
                   'Ranking updated every month',
-                  'Tournaments M25, M50, M100, M250, M500, M1000',
+                  'Tournaments M25, M50, M100, M250, M500, M1000, M1500',
                 ],
               },
               {
                 icon: '🔀', color: '#06b6d4',
                 title_fr: 'Mixed Challenge', title_en: 'Mixed Challenge',
                 items_fr: [
-                  '10 meilleurs scores mixtes sur 12 mois (8 jusqu’en novembre 2026)',
+                  '10 meilleurs scores mixtes sur 12 mois',
                   'Mis à jour mensuellement',
-                  'Uniquement tournois catégorie Mixte',
+                  'Tournois Mixte 250 et Mixte 500',
                 ],
                 items_en: [
-                  'Best 10 mixed scores over 12 months (8 until November 2026)',
+                  'Best 10 mixed scores over 12 months',
                   'Updated monthly',
-                  'Only Mixed category tournaments',
+                  'Mixed 250 and Mixed 500 tournaments',
                 ],
               },
               {
@@ -585,12 +758,12 @@ export default function Ligue() {
                 title_fr: 'Junior', title_en: 'Junior',
                 items_fr: [
                   'Moins de 18 ans (U11 / U13 / U15)',
-                  '8 meilleurs scores sur 12 mois',
+                  '10 meilleurs scores sur 12 mois',
                   'Classement séparé du circuit senior',
                 ],
                 items_en: [
                   'Under 18 years old (U11 / U13 / U15)',
-                  'Best 8 scores over 12 months',
+                  'Best 10 scores over 12 months',
                   'Separate ranking from senior circuit',
                 ],
               },

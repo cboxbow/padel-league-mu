@@ -136,7 +136,7 @@ export default function BracketsPage() {
     async function load() {
       const sb = getSupabaseClient();
       if (isSupabaseConnected() && sb) {
-        const { data, timedOut } = await safeSupabaseQuery(() => sb.from('tournaments').select('*').limit(500));
+        const { data, timedOut } = await safeSupabaseQuery(() => sb.from('tournaments').select('*').limit(1000));
         if (data && !timedOut) {
           const rows = data as Tourn[];
           rows.sort((a: Tourn, b: Tourn) => {

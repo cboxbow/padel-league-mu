@@ -6,66 +6,9 @@ import { Layout } from '@/components/Layout';
 import type { ClubsMapFilter } from '@/components/ClubsMap';
 import { CLUBS_MAP, type ClubMapRegion } from '@/data/clubsMap';
 import { useI18n } from '@/hooks/useI18n';
-import { MPL_CLUBS } from '@/data/mpl2026';
+import { MPL_TOURNAMENTS } from '@/data/mpl2027';
 import { REGION_CONFIG, MPL_STATS } from '@/lib/index';
 import type { Region } from '@/lib/index';
-
-// ── Données enrichies par région (chiffres réels MPL 2026 Excel) ──────────────
-const REGIONS_DATA: Record<'Nord' | 'Ouest' | 'Est' | 'Centre', {
-  clubs: number;
-  courts: number;
-  tournaments: number;
-  description_fr: string;
-  description_en: string;
-  clubs_list: string[];
-}> = {
-  Nord: {
-    clubs: 7, courts: 28, tournaments: 99,
-    description_fr: `La région Nord est la plus active de la MPL 2026 avec 7 clubs. Elle regroupe Grand Baie, Beau Plan, Mont Choisy et Pointe aux Canonniers. Avec 28 terrains et ${MPL_STATS.by_region.Nord} tournois programmés, c'est le cœur battant du padel mauricien.`,
-    description_en: `The North region is the most active in MPL 2026 with 7 clubs. It includes Grand Baie, Beau Plan, Mont Choisy and Pointe aux Canonniers. With 28 courts and ${MPL_STATS.by_region.Nord} tournaments scheduled, it is the beating heart of Mauritian padel.`,
-    clubs_list: [
-      'Caña Beau Plan',
-      'Urban Sport Grand Baie',
-      'RM Club Grand Baie',
-      'Labourdonnais Mapou',
-      'Isla Padel Grand Baie',
-      'Mont Choisy Golf',
-      'Energia Pointe aux Canonniers',
-    ],
-  },
-  Ouest: {
-    clubs: 6, courts: 21, tournaments: 85,
-    description_fr: "La région Ouest regroupe Albion, Black River, Cascavelle et Tamarin. Avec 6 clubs et 21 terrains, elle accueille notamment le MPL Masters M1000 et se distingue par la densité de ses infrastructures padel.",
-    description_en: "The West region includes Albion, Black River, Cascavelle and Tamarin. With 6 clubs and 21 courts, it hosts the MPL Masters M1000 and stands out for the density of its padel infrastructure.",
-    clubs_list: [
-      'Club Med Albion',
-      'Urban Sport Black River',
-      'SPARC Cascavelle',
-      'RM Club Tamarin',
-      'Terres Brunes Sports & Leisure',
-      'Club House Black River',
-    ],
-  },
-  Centre: {
-    clubs: 4, courts: 13, tournaments: 53,
-    description_fr: `La région Centre regroupe Hennessy, Port Chambly et Moka. Ses 4 clubs et 13 terrains proposent ${MPL_STATS.by_region.Centre} tournois sur la saison. Véritable hub central de l'île, elle connecte les régions nord et sud.`,
-    description_en: `The Centre region covers Hennessy, Port Chambly and Moka. Its 4 clubs and 13 courts host ${MPL_STATS.by_region.Centre} tournaments per season. A true central hub of the island, it connects the north and south regions.`,
-    clubs_list: [
-      'I Padel by RM Hennessy',
-      'I Padel by RM Port Chambly',
-      'Oxygen Moka',
-      'Moka Rangers',
-    ],
-  },
-  Est: {
-    clubs: 1, courts: 3, tournaments: 15,
-    description_fr: `La région Est est représentée par le Studio by RM Azuri, situé dans la magnifique baie d'Azuri. 3 terrains et ${MPL_STATS.by_region.Est} tournois au programme 2026 pour cette région en plein développement côté Est de l'île.`,
-    description_en: `The East region is represented by Studio by RM Azuri, located in the beautiful Azuri bay. 3 courts and ${MPL_STATS.by_region.Est} tournaments on the 2026 schedule for this rapidly developing region on the east side of the island.`,
-    clubs_list: [
-      'Studio by RM Azuri',
-    ],
-  },
-};
 
 type LocalRegion = 'Nord' | 'Ouest' | 'Est' | 'Centre';
 const REGION_ORDER: LocalRegion[] = ['Nord', 'Ouest', 'Est', 'Centre'];
@@ -156,27 +99,52 @@ const regionClubs = (region: LocalRegion) =>
 const TOTAL_CLUBS = CLUBS_MAP.length;
 const TOTAL_COURTS = CLUBS_MAP.reduce((sum, club) => sum + club.courts, 0);
 
-const normalizeClubName = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+// ── Régions 2027 : textes + chiffres (clubs/terrains : carte ; épreuves : calendrier V4) ──
+const REGION_INTRO: Record<LocalRegion, { fr: string; en: string }> = {
+  Nord: {
+    fr: 'Grand Baie, Beau Plan, Mapou, Mont Choisy, Pointe aux Canonniers et Petit Raffray : la région la plus dense du padel mauricien.',
+    en: 'Grand Baie, Beau Plan, Mapou, Mont Choisy, Pointe aux Canonniers and Petit Raffray: the densest padel region in Mauritius.',
+  },
+  Ouest: {
+    fr: 'Black River, Cascavelle et Tamarin : une côte ouest très équipée, avec deux étapes M1500 en 2027.',
+    en: 'Black River, Cascavelle and Tamarin: a well-equipped west coast, with two M1500 stops in 2027.',
+  },
+  Centre: {
+    fr: 'Ébène / Hennessy, Port Chambly, Moka et Curepipe : le cœur de l’île.',
+    en: 'Ébène / Hennessy, Port Chambly, Moka and Curepipe: the heart of the island.',
+  },
+  Est: {
+    fr: 'Azuri, sur la côte nord-est : la région en développement, avec un M1000 en mai 2027.',
+    en: 'Azuri, on the north-east coast: the developing region, with an M1000 in May 2027.',
+  },
+};
 
-const officialClubByName = new Map(MPL_CLUBS.map((club) => [normalizeClubName(club.name), club]));
+const MONTHS_SHORT = {
+  fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
 
-// Clubs et terrains depuis la carte ; tournois inchanges (calendrier officiel MPL).
+function majorDate(m: { date: string; end_date?: string }, lang: string) {
+  const months = lang === 'en' ? MONTHS_SHORT.en : MONTHS_SHORT.fr;
+  const end = m.end_date ?? m.date;
+  return `${Number(m.date.slice(8))}–${Number(end.slice(8))} ${months[Number(end.slice(5, 7)) - 1]}`;
+}
+
+function regionMajors(region: LocalRegion) {
+  const majors = new Map<string, { club: string; label: string; date: string; end_date?: string }>();
+  for (const t of MPL_TOURNAMENTS) {
+    if (t.region !== region || (t.category !== 'M1000' && t.category !== 'M1500')) continue;
+    majors.set(t.event_id ?? t.id, { club: t.club_name, label: t.category, date: t.date, end_date: t.end_date });
+  }
+  return [...majors.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function getRegionStats(region: LocalRegion) {
   const clubs = regionClubs(region);
-  const official = REGIONS_DATA[region].clubs_list
-    .map((name) => officialClubByName.get(normalizeClubName(name)))
-    .filter((club): club is (typeof MPL_CLUBS)[number] => Boolean(club));
   return {
     clubs: clubs.length,
     courts: clubs.reduce((sum, club) => sum + club.courts, 0),
-    tournaments: official.length ? official.reduce((sum, club) => sum + club.total_events, 0) : REGIONS_DATA[region].tournaments,
+    tournaments: MPL_STATS.by_region[region],
   };
 }
 
@@ -216,7 +184,7 @@ export default function Regions() {
             {[
               { value: String(TOTAL_CLUBS), label: lang === 'fr' ? 'Clubs au total' : 'Total clubs',        color: '#4ad569' },
               { value: String(TOTAL_COURTS), label: lang === 'fr' ? 'Terrains au total' : 'Total courts',    color: '#3b82f6' },
-              { value: String(MPL_STATS.tournaments), label: lang === 'fr' ? 'Tournois / saison' : 'Tournaments',    color: '#8b5cf6' },
+              { value: String(MPL_STATS.tournaments), label: lang === 'fr' ? 'Épreuves en 2027' : 'Events in 2027',    color: '#8b5cf6' },
               { value: '4',  label: lang === 'fr' ? 'Régions' : 'Regions',                   color: '#f59e0b' },
             ].map(s => (
               <div key={s.label} style={{ textAlign: 'center' }}>
@@ -233,7 +201,8 @@ export default function Regions() {
         <div style={{ maxWidth: '1200px', margin: '0 auto', minWidth: '320px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
             {REGION_ORDER.map((region, i) => {
-              const data = REGIONS_DATA[region];
+              const intro = REGION_INTRO[region];
+              const majors = regionMajors(region);
               const stats = getRegionStats(region);
               const cfg  = REGION_CONFIG[region as Region] ?? { color: '#4ad569', bg: 'rgba(74,213,105,0.12)' };
               const isOpen = active === region;
@@ -294,9 +263,23 @@ export default function Regions() {
                     </div>
 
                     {/* Description */}
-                    <p style={{ color: '#a0a0a0', fontSize: '14px', lineHeight: 1.7, margin: 0 }}>
-                      {lang === 'fr' ? data.description_fr.slice(0, 100) + '…' : data.description_en.slice(0, 100) + '…'}
+                    <p style={{ color: '#a0a0a0', fontSize: '14px', lineHeight: 1.65, margin: '0 0 14px' }}>
+                      {lang === 'fr' ? intro.fr : intro.en}
                     </p>
+
+                    {/* Majeurs accueillis en 2027 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {majors.map(m => {
+                        const c = m.label === 'M1500' ? '#facc15' : '#ff4d4d';
+                        return (
+                          <div key={m.date + m.club} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', padding: '5px 9px', borderRadius: '8px', background: `${c}12`, border: `1px solid ${c}33` }}>
+                            <span style={{ color: c, fontWeight: 900, minWidth: '50px' }}>★ {m.label}</span>
+                            <span style={{ color: '#ddd', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.club}</span>
+                            <span style={{ color: '#999', whiteSpace: 'nowrap' }}>{majorDate(m, lang)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
 
                     {/* Expanded clubs list */}
                     {isOpen && (
@@ -305,20 +288,25 @@ export default function Regions() {
                         animate={{ opacity: 1, height: 'auto' }}
                         style={{ marginTop: '20px', borderTop: `1px solid ${cfg.color}20`, paddingTop: '16px' }}
                       >
-                        <p style={{ color: '#a0a0a0', fontSize: '14px', lineHeight: 1.7, marginBottom: '16px' }}>
-                          {lang === 'fr' ? data.description_fr : data.description_en}
-                        </p>
                         <p style={{ color: cfg.color, fontSize: '12px', fontWeight: 700, marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
                           {lang === 'fr' ? 'Clubs de la région' : 'Region clubs'}
                         </p>
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                           {regionClubs(region).map((club) => (
-                            <li key={club.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: '#ccc' }}>
-                              <span style={{ color: cfg.color, fontSize: '8px' }}>●</span>
-                              <span style={{ flex: 1 }}>{club.name}</span>
-                              <span style={{ color: cfg.color, fontFamily: 'JetBrains Mono,monospace', fontWeight: 700 }}>
-                                {club.courts} {lang === 'fr' ? (club.courts > 1 ? 'terrains' : 'terrain') : 'courts'}
-                              </span>
+                            <li key={club.id}>
+                              <a
+                                href={`#/calendrier?club=${club.slug ?? ''}`}
+                                onClick={(event) => event.stopPropagation()}
+                                title={lang === 'fr' ? 'Calendrier 2027 du club' : "Club's 2027 calendar"}
+                                style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: '#ccc', textDecoration: 'none' }}
+                              >
+                                <span style={{ color: cfg.color, fontSize: '8px' }}>●</span>
+                                <span style={{ flex: 1 }}>{club.name}</span>
+                                <span style={{ color: '#888', fontSize: '11px' }}>{club.events ?? 0} {lang === 'fr' ? 'épr.' : 'ev.'}</span>
+                                <span style={{ color: cfg.color, fontFamily: 'JetBrains Mono,monospace', fontWeight: 700 }}>
+                                  {club.courts} {lang === 'fr' ? (club.courts > 1 ? 'terrains' : 'terrain') : 'courts'}
+                                </span>
+                              </a>
                             </li>
                           ))}
                         </ul>

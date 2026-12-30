@@ -2,7 +2,10 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { getSupabaseClient, getSupabaseRestUrl, isSupabaseConnected, safeSupabaseQuery } from '@/lib/supabase';
 import { normalizeJuniorCategory, normalizeTournamentDisplayName } from '@/lib/tournamentNames';
 import { applyCancelledTournamentStatus } from '@/lib/cancelledTournaments';
-import { MPL_CLUBS, MPL_TOURNAMENTS } from '@/data/mpl2026';
+import { MPL_CLUBS, MPL_TOURNAMENTS } from '@/data/mpl2027';
+// SAISON 2027 : calendrier et clubs lus uniquement depuis mpl2027.ts (CSV V4).
+// Aucune lecture/écriture de la table Supabase 'tournaments' / 'clubs' (le fichier fait foi pour le site public ; la base sert à l'admin).
+const LOCAL_CALENDAR_2027 = true;
 // MOCK_RANKINGS_* conservés pour compatibilité (non utilisés directement)
 import type { Division } from '@/lib/index';
 import {
@@ -38,6 +41,7 @@ export interface TournamentData {
   teams_registered?: number;
   participants_count?: number;  // ← nb équipes réelles depuis tournament_results
   has_results?: boolean;        // ← true si des résultats existent
+  event_id?: string; end_date?: string; days?: string; format?: string; level?: string;
 }
 
 // ── Source de données (debug visuel) ─────────────────────────────────────────
@@ -100,7 +104,7 @@ export function useClubs(regionFilter?: string) {
       setLoading(true);
       const supabase = getSupabaseClient();
 
-      if (isSupabaseConnected() && supabase) {
+      if (!LOCAL_CALENDAR_2027 && isSupabaseConnected() && supabase) {
         let query = supabase.from('clubs').select('*').order('name');
         if (regionFilter && regionFilter !== 'all') query = query.eq('region', regionFilter);
 
@@ -316,7 +320,7 @@ export function useTournaments(filters?: {
       setLoading(true);
       const supabase = getSupabaseClient();
 
-      if (isSupabaseConnected() && supabase) {
+      if (!LOCAL_CALENDAR_2027 && isSupabaseConnected() && supabase) {
         const { data, error, timedOut } = await safeSupabaseQuery(() =>
           supabase.from('tournaments').select('*').limit(2000)
         );
@@ -348,7 +352,7 @@ export function useTournaments(filters?: {
 
           const localOfficial = (MPL_TOURNAMENTS as TournamentData[]).map(t => applyCancelledTournamentStatus({
             ...t,
-            status: computeTournamentStatus(t.date, t.status, t.start_date, t.registration_deadline),
+            status: computeTournamentStatus(t.end_date ?? t.date, t.status, t.start_date ?? t.date, t.registration_deadline),
           }));
           const dbById = new Map(normalized.map(t => [t.id, t]));
           const dbByKey = new Map<string, TournamentData>();
@@ -462,7 +466,7 @@ export function useTournaments(filters?: {
   const tournaments = useMemo<TournamentData[]>(() => {
     let result: TournamentData[] = dbData ?? (MPL_TOURNAMENTS as TournamentData[]).map(t => applyCancelledTournamentStatus({
       ...t,
-      status: computeTournamentStatus(t.date, t.status, t.start_date, t.registration_deadline),
+      status: computeTournamentStatus(t.end_date ?? t.date, t.status, t.start_date ?? t.date, t.registration_deadline),
     }));
 
     if (filters?.region   && filters.region   !== 'all') result = result.filter(t => t.region   === filters.region);
