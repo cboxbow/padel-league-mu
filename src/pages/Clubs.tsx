@@ -9,6 +9,7 @@ import { useClubs } from '@/hooks/useData';
 import { REGION_CONFIG, ROUTE_PATHS } from '@/lib/index';
 import type { Region } from '@/lib/index';
 import { MPL_TOURNAMENTS, MPL_CLUBS } from '@/data/mpl2027';
+import { MajorPosterThumb, accent, findMajor } from '@/components/MajorPoster';
 
 // Carte Leaflet chargee a part : la bibliotheque n'alourdit pas les autres pages.
 const ClubsMap = lazy(() => import('@/components/ClubsMap'));
@@ -514,7 +515,18 @@ export default function Clubs() {
                             </span>
                           </div>
 
-                          {program.majors.map(m => (
+                          {program.majors.map(m => {
+                            const poster = findMajor({ club_id: club.id, date: m.date, category: m.label });
+                            return poster ? (
+                              <div key={m.date} style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px' }}>
+                                <MajorPosterThumb major={poster} width={104} fr={fr} />
+                                <div style={{ minWidth: 0 }}>
+                                  <div style={{ color: '#999', fontSize: '12px' }}>{fr ? 'Club hôte' : 'Host club'}</div>
+                                  <div style={{ color: accent(poster), fontSize: '24px', fontWeight: 900, lineHeight: 1.15 }}>{m.label}</div>
+                                  <div style={{ color: 'white', fontSize: '14px', fontWeight: 700, marginTop: '4px' }}>{shortDate(m, lang)}</div>
+                                </div>
+                              </div>
+                            ) : (
                             <div key={m.date} style={{
                               display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px',
                               padding: '6px 9px', borderRadius: '8px',
@@ -526,7 +538,8 @@ export default function Clubs() {
                               </span>
                               <span style={{ color: '#ccc', fontSize: '12px', marginLeft: 'auto' }}>{shortDate(m, lang)}</span>
                             </div>
-                          ))}
+                            );
+                          })}
 
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '10px' }}>
                             {program.counts.filter(c => c.label !== 'M1000' && c.label !== 'M1500').map(c => (

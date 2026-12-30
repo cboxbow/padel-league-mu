@@ -12,6 +12,7 @@ import { MPL_CLUBS, MPL_EVENT_COUNT, MPL_CALENDAR_VERSION, MPL_CALENDAR_UPDATED,
 const longDate = (iso: string, lang: string, year = true) => new Date(iso + 'T12:00:00Z').toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' });
 import { useSeo } from '@/hooks/useSeo';
 import { getAppStoreUrl, isAppRegistration } from '@/lib/registration';
+import { MajorPosterThumb, findMajor } from '@/components/MajorPoster';
 
 // ── Helper : trouver le téléphone WhatsApp du responsable d'un club ──────────
 function getClubWhatsApp(clubId?: string, clubName?: string): string | null {
@@ -874,6 +875,12 @@ export default function Calendrier() {
     setClub('all'); setWeekend(null); setSearch('');
   };
 
+  // Affiche officielle des M1000 / M1500 ; « Voir le week-end » filtre cette même page.
+  const renderPoster = (e: EventRow, width: number) => {
+    const major = findMajor(e);
+    return major && <MajorPosterThumb major={major} width={width} fr={lang === 'fr'} onWeekend={wk => { clearAll(); setWeekend(wk); }} />;
+  };
+
   const resultsPathForTournament = (t: { club_name: string; date: string; division?: string; type?: string }) => {
     const rawDivision = (t.division || t.type || '').toLowerCase();
     const division = rawDivision.includes('mixed') ? 'mixed'
@@ -1269,6 +1276,7 @@ export default function Calendrier() {
                           border: '1px solid rgba(255,255,255,0.07)', borderLeft: `3px solid ${c}`, borderRadius: '10px',
                           background: 'rgba(255,255,255,0.025)', padding: '11px 12px', display: 'flex', gap: '10px', alignItems: 'center',
                         }}>
+                          {renderPoster(e, 64)}
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                               <span style={{ color: c, fontWeight: 900, fontSize: '13px' }}>{e.label}</span>
@@ -1347,6 +1355,9 @@ export default function Calendrier() {
                               )}
                             </td>
                             <td style={{ padding: '10px 14px', borderRight: '1px solid rgba(255,255,255,0.03)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                              {renderPoster(e, 76)}
+                              <div style={{ minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
                                 <span style={{ fontSize: '13px', color: 'white', fontWeight: 600 }}>{e.club_name}</span>
                                 <TableTags tables={e.tables} />
@@ -1359,6 +1370,8 @@ export default function Calendrier() {
                               >
                                 {lang === 'fr' ? 'Toutes les épreuves du club →' : 'All club events →'}
                               </button>
+                              </div>
+                              </div>
                             </td>
                             <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', borderRight: '1px solid rgba(255,255,255,0.03)' }}>
                               <span style={{ color: regC, fontWeight: 600, fontSize: '12px' }}>{e.region}</span>
