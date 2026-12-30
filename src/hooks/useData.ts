@@ -960,6 +960,7 @@ export interface PlayerDirectoryRow {
   active: boolean | null;
 }
 
+// Vue publique sans coordonnees : la table players est reservee aux admins.
 export function usePlayersDirectory() {
   const [players, setPlayers] = useState<PlayerDirectoryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -978,7 +979,7 @@ export function usePlayersDirectory() {
       // .limit() demande -- paginer via .range() pour tout recuperer.
       for (let from = 0; ; from += pageSize) {
         const { data, error, timedOut } = await safeSupabaseQuery(
-          () => supabase.from('players').select('first_name,last_name,division,gender,active').range(from, from + pageSize - 1),
+          () => supabase.from('players_public').select('first_name,last_name,division,gender,active').order('id').range(from, from + pageSize - 1),
           10000,
         );
         if (error || timedOut || !data) break;
