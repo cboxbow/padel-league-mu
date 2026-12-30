@@ -509,7 +509,6 @@ export default function EspaceJoueur() {
   const [accountEmail, setAccountEmail] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authLicense, setAuthLicense] = useState('');
-  const [authPhone, setAuthPhone] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
   const [linkedPlayer, setLinkedPlayer] = useState<PlayerAccountRow | null>(null);
@@ -833,20 +832,9 @@ export default function EspaceJoueur() {
   async function verifyPlayerAccess() {
     const email = authEmail.trim();
     const license = authLicense.trim();
-    const phone = authPhone.trim();
-    const hasPhoneAccess = Boolean(phone);
-    const hasEmailLicenseAccess = Boolean(email && license);
 
-    if (!hasPhoneAccess && !hasEmailLicenseAccess) {
-      setAuthMessage('Entre ton email + licence, ou ton numero de telephone.');
-      return;
-    }
-    if (!hasPhoneAccess && email && !license) {
-      setAuthMessage('Ajoute ton numero de licence MPL avec ton email.');
-      return;
-    }
-    if (!hasPhoneAccess && license && !email) {
-      setAuthMessage('Ajoute ton email MPL avec ta licence.');
+    if (!email || !license) {
+      setAuthMessage('Entre ton email MPL et ton numero de licence.');
       return;
     }
 
@@ -859,30 +847,10 @@ export default function EspaceJoueur() {
     setAuthLoading(true);
     setAuthMessage('');
 
-    const verifyPayload = {
-        p_email: hasEmailLicenseAccess ? email : null,
-        p_license: hasEmailLicenseAccess ? license : null,
-        p_phone: hasPhoneAccess ? phone : null,
-    };
-    const verifyOnce = async () => {
-      const result = await safeSupabaseQuery<unknown>(
-        () => client.rpc('verify_player_profile', verifyPayload),
-        12000,
-      );
-      const message = errorMessage(result.error);
-
-      if (!hasPhoneAccess && /verify_player_profile|p_phone|function/i.test(message)) {
-        return safeSupabaseQuery<unknown>(
-          () => client.rpc('verify_player_profile', {
-            p_email: email,
-            p_license: license,
-          }),
-          12000,
-        );
-      }
-
-      return result;
-    };
+    const verifyOnce = () => safeSupabaseQuery<unknown>(
+      () => client.rpc('verify_player_profile', { p_email: email, p_license: license }),
+      12000,
+    );
     const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
     let result = await verifyOnce();
@@ -911,7 +879,7 @@ export default function EspaceJoueur() {
 
     const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
     if (!rows.length) {
-      setAuthMessage(hasPhoneAccess ? 'Numero de telephone introuvable.' : 'Email ou numero de licence incorrect.');
+      setAuthMessage('Email ou numero de licence incorrect.');
       return;
     }
 
@@ -921,7 +889,7 @@ export default function EspaceJoueur() {
       return;
     }
 
-    const verifiedEmail = String(player.email ?? (email || phone)).trim().toLowerCase();
+    const verifiedEmail = String(player.email ?? email).trim().toLowerCase();
     const fullName = `${player.first_name ?? ''} ${player.last_name ?? ''}`.trim();
     const playerKey = normalizeName(fullName);
     const matchingProfile = profiles.find(profile => profile.key === playerKey);
@@ -1319,7 +1287,7 @@ export default function EspaceJoueur() {
             <h2>{accountEmail ? 'Profil MPL connecte' : 'Connecte ton profil MPL'}</h2>
             <p>
               {accountEmail
-                ? 'Verifie ton profil avec ton email et ta licence, ou directement avec ton numero de telephone.'
+                ? 'Verifie ton profil avec ton email et ta licence.'
                 : 'Recois un lien de connexion par email - un clic et tu es connecte, sans mot de passe.'}
             </p>
             <div className="account-steps">
@@ -1442,16 +1410,6 @@ export default function EspaceJoueur() {
                         onChange={event => setAuthLicense(event.target.value)}
                         placeholder="Numero de licence"
                         inputMode="numeric"
-                      />
-                    </div>
-                    <div className="email-input">
-                      <input
-                        id="player-phone"
-                        value={authPhone}
-                        onChange={event => setAuthPhone(event.target.value)}
-                        placeholder="Ou numero de telephone"
-                        inputMode="tel"
-                        type="tel"
                       />
                     </div>
                     <button
