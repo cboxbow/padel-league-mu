@@ -953,6 +953,7 @@ export function useRankings(division: 'men' | 'women' | 'junior' | 'mixed') {
 // provisoire (dernier rang de sa division + 1) tant qu'il n'a pas de resultat
 // reel -- voir EspaceJoueur.tsx.
 export interface PlayerDirectoryRow {
+  id: string;
   first_name: string;
   last_name: string;
   division: string | null;
@@ -979,7 +980,7 @@ export function usePlayersDirectory() {
       // .limit() demande -- paginer via .range() pour tout recuperer.
       for (let from = 0; ; from += pageSize) {
         const { data, error, timedOut } = await safeSupabaseQuery(
-          () => supabase.from('players_public').select('first_name,last_name,division,gender,active').order('id').range(from, from + pageSize - 1),
+          () => supabase.from('players_public').select('id,first_name,last_name,division,gender,active').order('id').range(from, from + pageSize - 1),
           10000,
         );
         if (error || timedOut || !data) break;

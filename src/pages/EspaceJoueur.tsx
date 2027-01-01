@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
@@ -17,6 +17,7 @@ import { CategoryBadge, Layout, StatusBadge } from '@/components/Layout';
 import { useRankings, useTournaments, usePlayersDirectory, type SimpleRanking, type TournamentData } from '@/hooks/useData';
 import { ROUTE_PATHS } from '@/lib/index';
 import { useSeo } from '@/hooks/useSeo';
+import { createProfileFinder, normalizeName, playerFullName, profileMatchesQuery } from '@/lib/playerProfiles';
 import { getAppStoreUrl, isAppRegistration } from '@/lib/registration';
 import { getSupabaseClient, isSupabaseConnected, safeSupabaseQuery } from '@/lib/supabase';
 
@@ -29,6 +30,8 @@ type RankingWithDivision = SimpleRanking & {
 type PlayerProfile = {
   key: string;
   name: string;
+  // Nom de la fiche joueur quand il differe de celui du classement (recherche).
+  aliases: string[];
   rankings: RankingWithDivision[];
   bestRank: number;
   bestPoints: number;
@@ -37,6 +40,7 @@ type PlayerProfile = {
 };
 
 type PlayerAccountRow = {
+  id?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   email?: string | null;
@@ -106,15 +110,6 @@ const pairAccessRules: Record<AccessDivision, Partial<Record<string, number>>> =
   men: { M25: 600, M50: 300, M100: 150, M250: 50 },
   women: { M25: 350, M50: 175, M100: 100, M250: 40 },
 };
-
-function normalizeName(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^A-Z0-9]+/gi, ' ')
-    .trim()
-    .toUpperCase();
-}
 
 function formatNumber(value: number | undefined) {
   // `|| 0` : Math.ceil(0 - 1e-9) vaut -0, affiche "-0" pendant le chargement.
@@ -531,6 +526,10 @@ export default function EspaceJoueur() {
   const [checkingExistingRequest, setCheckingExistingRequest] = useState(false);
 
   const loadingRankings = men.loading || women.loading || junior.loading || mixed.loading;
+  // Un rang provisoire n'a de sens que compare aux classements officiels complets :
+  // pas pendant leur chargement, ni sur les donnees de secours (CSV/local).
+  const officialRankingsReady = !loadingRankings
+    && [men.source, women.source, junior.source, mixed.source].every(source => source === 'supabase');
   const liveSource = [men.source, women.source, junior.source, mixed.source, tournamentSource].includes('supabase')
     ? 'supabase'
     : [men.source, women.source, junior.source, mixed.source, tournamentSource].includes('csv')
@@ -561,6 +560,7 @@ export default function EspaceJoueur() {
   }, [allRankings]);
 
   const profiles = useMemo<PlayerProfile[]>(() => {
+    if (loadingRankings) return [];
     const grouped = new Map<string, PlayerProfile>();
     for (const ranking of allRankings) {
       const key = normalizeName(ranking.name);
@@ -568,6 +568,7 @@ export default function EspaceJoueur() {
       const current = grouped.get(key) ?? {
         key,
         name: ranking.name,
+        aliases: [],
         rankings: [],
         bestRank: Number.MAX_SAFE_INTEGER,
         bestPoints: 0,
@@ -588,11 +589,18 @@ export default function EspaceJoueur() {
     // rang du dernier joueur de leur division + 1 (0 point, 0 tournoi joue) --
     // suffisant pour les categories d'entree (M25/M50/M100/M250) qui exigent
     // justement un rang faible, et pour se retrouver apres connexion.
+    const findRankedProfile = createProfileFinder(grouped.values());
     for (const player of playerDirectory) {
       if (player.active === false) continue;
-      const fullName = `${player.first_name ?? ''} ${player.last_name ?? ''}`.trim();
+      const fullName = playerFullName(player);
       const key = normalizeName(fullName);
-      if (!key || grouped.has(key)) continue;
+      if (!key) continue;
+      const rankedProfile = findRankedProfile(player);
+      if (rankedProfile) {
+        if (rankedProfile.key !== key) rankedProfile.aliases.push(key);
+        continue;
+      }
+      if (!officialRankingsReady || grouped.has(key)) continue;
 
       const division: DivisionKey = player.division === 'women' || player.division === 'junior' || player.division === 'mixed'
         ? player.division
@@ -604,7 +612,8 @@ export default function EspaceJoueur() {
       grouped.set(key, {
         key,
         name: fullName,
-        rankings: [{ name: fullName, rank: provisionalRank, points: 0, tournaments_played: 0, division }],
+        aliases: [],
+        rankings: [{ player_id: player.id, name: fullName, rank: provisionalRank, points: 0, tournaments_played: 0, division }],
         bestRank: provisionalRank,
         bestPoints: 0,
         divisions: [divisionLabels[division]],
@@ -614,13 +623,12 @@ export default function EspaceJoueur() {
 
     return Array.from(grouped.values())
       .sort((a, b) => a.bestRank - b.bestRank || b.bestPoints - a.bestPoints || a.name.localeCompare(b.name));
-  }, [allRankings, playerDirectory, scoringPlayerCountByDivision]);
+  }, [allRankings, playerDirectory, scoringPlayerCountByDivision, loadingRankings, officialRankingsReady]);
 
   const filteredProfiles = useMemo(() => {
-    const q = normalizeName(query);
     return profiles
       .filter(profile => divisionFilter === 'all' || profile.rankings.some(r => r.division === divisionFilter))
-      .filter(profile => !q || profile.key.includes(q))
+      .filter(profile => profileMatchesQuery(profile, query))
       .slice(0, 8);
   }, [profiles, query, divisionFilter]);
 
@@ -630,8 +638,13 @@ export default function EspaceJoueur() {
   // que celui reellement connecte.
   const authenticatedProfileKey = useMemo(() => {
     if (!linkedPlayer) return '';
-    return normalizeName(`${linkedPlayer.first_name ?? ''} ${linkedPlayer.last_name ?? ''}`.trim());
-  }, [linkedPlayer]);
+    // La verification email + licence renvoie le nom de la fiche sans son
+    // identifiant : on le retrouve dans l'annuaire (nom de fiche identique).
+    const accountName = normalizeName(playerFullName(linkedPlayer));
+    const id = linkedPlayer.id
+      ?? playerDirectory.find(player => player.active !== false && normalizeName(playerFullName(player)) === accountName)?.id;
+    return createProfileFinder(profiles)({ ...linkedPlayer, id })?.key ?? '';
+  }, [linkedPlayer, profiles, playerDirectory]);
 
   // Aucun joueur n'est selectionne arbitrairement : profil choisi dans la
   // recherche, sinon celui du compte connecte, sinon aucun (etat vide).
@@ -727,7 +740,6 @@ export default function EspaceJoueur() {
     .sort((a, b) => a.rank - b.rank || b.points - a.points) ?? [];
 
   const partnerCandidates = useMemo(() => {
-    const q = normalizeName(partnerQuery);
     if (!selectedProfile) return [];
     const targetDivision = registrationDraft ? tournamentDivision(registrationDraft.tournament) : 'all';
     const selectedGender = inferredPlayerGender(selectedProfile);
@@ -739,7 +751,7 @@ export default function EspaceJoueur() {
         const partnerGender = inferredPlayerGender(profile);
         return partnerGender === 'unknown' || partnerGender !== selectedGender;
       })
-      .filter(profile => !q || profile.key.includes(q))
+      .filter(profile => profileMatchesQuery(profile, partnerQuery))
       .slice(0, 7);
   }, [profiles, selectedProfile, partnerQuery, registrationDraft]);
 
@@ -808,25 +820,17 @@ export default function EspaceJoueur() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // linkAccountFromSession() peut s'executer avant que les classements
-  // (profiles, charges de facon asynchrone depuis Supabase) soient prets -
-  // le matching par nom echoue alors silencieusement a ce moment-la. On le
-  // retente ici des que profiles se charge, une seule fois par joueur lie.
-  const autoSelectedForRef = useRef<string | null>(null);
+  // Le profil du compte est derive (authenticatedProfileKey) : il se met a jour
+  // seul quand les classements et l'annuaire finissent de charger. Le message
+  // suit le meme etat.
   useEffect(() => {
-    if (!linkedPlayer || !profiles.length) return;
-    const license = linkedPlayer.license_no ?? linkedPlayer.email ?? '';
-    if (!license || autoSelectedForRef.current === license) return;
-
-    const fullName = `${linkedPlayer.first_name ?? ''} ${linkedPlayer.last_name ?? ''}`.trim();
-    const playerKey = normalizeName(fullName);
-    const matchingProfile = profiles.find(profile => profile.key === playerKey);
-    if (matchingProfile) {
-      autoSelectedForRef.current = license;
-      setSelectedKey(matchingProfile.key);
-      setLinkMessage('Profil joueur verifie.');
+    if (!linkedPlayer) return;
+    if (loadingRankings) {
+      setLinkMessage('Chargement du classement...');
+      return;
     }
-  }, [linkedPlayer, profiles]);
+    setLinkMessage(authenticatedProfileKey ? 'Profil joueur verifie.' : 'Compte trouve, classement a associer manuellement.');
+  }, [linkedPlayer, authenticatedProfileKey, loadingRankings]);
 
   async function verifyPlayerAccess() {
     const email = authEmail.trim();
@@ -889,14 +893,10 @@ export default function EspaceJoueur() {
     }
 
     const verifiedEmail = String(player.email ?? email).trim().toLowerCase();
-    const fullName = `${player.first_name ?? ''} ${player.last_name ?? ''}`.trim();
-    const playerKey = normalizeName(fullName);
-    const matchingProfile = profiles.find(profile => profile.key === playerKey);
 
     setAccountEmail(verifiedEmail);
     setLinkedPlayer(player);
-    setLinkMessage(matchingProfile ? 'Profil joueur verifie.' : 'Compte trouve, classement a associer manuellement.');
-    if (matchingProfile) setSelectedKey(matchingProfile.key);
+    setSelectedKey('');
     setAuthMessage('Profil MPL connecte.');
   }
 
@@ -927,14 +927,10 @@ export default function EspaceJoueur() {
 
     const { data: sessionData } = await client.auth.getSession();
     const sessionEmail = String(sessionData.session?.user.email ?? player.email ?? '').trim().toLowerCase();
-    const fullName = `${player.first_name ?? ''} ${player.last_name ?? ''}`.trim();
-    const playerKey = normalizeName(fullName);
-    const matchingProfile = profiles.find(profile => profile.key === playerKey);
 
     setAccountEmail(sessionEmail);
     setLinkedPlayer(player);
-    setLinkMessage(matchingProfile ? 'Profil joueur verifie.' : 'Compte trouve, classement a associer manuellement.');
-    if (matchingProfile) setSelectedKey(matchingProfile.key);
+    setSelectedKey('');
     setProfileNotFound(false);
     setMagicMessage('');
   }
@@ -1263,7 +1259,9 @@ export default function EspaceJoueur() {
                   <span>#{profile.bestRank} - {formatNumber(profile.bestPoints)} pts</span>
                 </button>
               )) : (
-                <div className="search-empty">Aucun joueur trouvé pour « {query.trim()} ».</div>
+                <div className="search-empty">
+                  {loadingRankings ? 'Chargement des classements…' : `Aucun joueur trouvé pour « ${query.trim()} ».`}
+                </div>
               )}
             </div>
           )}
