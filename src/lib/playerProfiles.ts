@@ -56,3 +56,17 @@ export function profileMatchesQuery(profile: Pick<ProfileLike, 'key' | 'aliases'
   const words = normalizeName(query).split(' ').filter(Boolean);
   return [profile.key, ...profile.aliases].some(name => words.every(word => name.includes(word)));
 }
+
+// Classement a afficher en resume : le rang et les points viennent toujours de
+// la MEME division. Celle demandee si le joueur y est classe, sinon celle de
+// son meilleur rang (a rang egal, celle ou il a le plus de points).
+export function headlineRanking<R extends { division: string; rank: number; points: number }>(
+  rankings: R[],
+  division: string = 'all',
+): R | undefined {
+  const inDivision = rankings.filter(ranking => ranking.division === division);
+  const rankOf = (ranking: R) => ranking.rank || Number.MAX_SAFE_INTEGER;
+  return (inDivision.length ? inDivision : rankings)
+    .slice()
+    .sort((a, b) => rankOf(a) - rankOf(b) || Number(b.points ?? 0) - Number(a.points ?? 0))[0];
+}

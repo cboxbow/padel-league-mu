@@ -17,7 +17,7 @@ import { CategoryBadge, Layout, StatusBadge } from '@/components/Layout';
 import { useRankings, useTournaments, usePlayersDirectory, type SimpleRanking, type TournamentData } from '@/hooks/useData';
 import { ROUTE_PATHS } from '@/lib/index';
 import { useSeo } from '@/hooks/useSeo';
-import { createProfileFinder, normalizeName, playerFullName, profileMatchesQuery } from '@/lib/playerProfiles';
+import { createProfileFinder, headlineRanking, normalizeName, playerFullName, profileMatchesQuery } from '@/lib/playerProfiles';
 import { getAppStoreUrl, isAppRegistration } from '@/lib/registration';
 import { getSupabaseClient, isSupabaseConnected, safeSupabaseQuery } from '@/lib/supabase';
 
@@ -212,6 +212,13 @@ const NOT_ELIGIBLE = 'Non éligible';
 const INFO_MISSING = 'Informations à compléter';
 const VALIDATION_REQUIRED = 'Validation requise';
 const NO_PROFILE = 'Profil requis';
+
+// Resume d'un joueur dans une liste : division, rang et points de cette division.
+function rankingSummary(profile: PlayerProfile, division: DivisionKey | 'all') {
+  const ranking = headlineRanking(profile.rankings, division);
+  if (!ranking) return 'Non classé';
+  return `${divisionLabels[ranking.division]} #${ranking.rank} - ${formatNumber(ranking.points)} pts`;
+}
 
 function eligibilityFor(profile: PlayerProfile | undefined, tournament: TournamentData) {
   if (!profile) return { label: NO_PROFILE, tone: '#a0a0a0', detail: 'Sélectionne un joueur pour évaluer les conditions d\x27accès.' };
@@ -576,9 +583,11 @@ export default function EspaceJoueur() {
         played: 0,
       };
       current.rankings.push(ranking);
-      current.bestRank = Math.min(current.bestRank, ranking.rank || Number.MAX_SAFE_INTEGER);
-      current.bestPoints = Math.max(current.bestPoints, Number(ranking.points ?? 0));
-      current.played = Math.max(current.played, Number(ranking.tournaments_played ?? 0));
+      const headline = headlineRanking(current.rankings);
+      current.bestRank = headline?.rank || Number.MAX_SAFE_INTEGER;
+      current.bestPoints = Number(headline?.points ?? 0);
+      // Chaque division compte ses propres tournois : le total est leur somme.
+      current.played += Number(ranking.tournaments_played ?? 0);
       current.divisions = Array.from(new Set(current.rankings.map(r => divisionLabels[r.division])));
       grouped.set(key, current);
     }
@@ -629,6 +638,8 @@ export default function EspaceJoueur() {
     return profiles
       .filter(profile => divisionFilter === 'all' || profile.rankings.some(r => r.division === divisionFilter))
       .filter(profile => profileMatchesQuery(profile, query))
+      .sort((a, b) => divisionFilter === 'all' ? 0
+        : (headlineRanking(a.rankings, divisionFilter)?.rank ?? 0) - (headlineRanking(b.rankings, divisionFilter)?.rank ?? 0))
       .slice(0, 8);
   }, [profiles, query, divisionFilter]);
 
@@ -738,6 +749,11 @@ export default function EspaceJoueur() {
   const selectedBestRankings = selectedProfile?.rankings
     .slice()
     .sort((a, b) => a.rank - b.rank || b.points - a.points) ?? [];
+
+  // Division d'ou viennent le meilleur rang et les points affiches en resume.
+  const selectedHeadlineLabel = selectedBestRankings.length
+    ? ` · ${divisionLabels[selectedBestRankings[0].division]}`
+    : '';
 
   const partnerCandidates = useMemo(() => {
     if (!selectedProfile) return [];
@@ -1256,7 +1272,7 @@ export default function EspaceJoueur() {
                   onClick={() => setSelectedKey(profile.key)}
                 >
                   <strong>{profile.name}</strong>
-                  <span>#{profile.bestRank} - {formatNumber(profile.bestPoints)} pts</span>
+                  <span>{rankingSummary(profile, divisionFilter)}</span>
                 </button>
               )) : (
                 <div className="search-empty">
@@ -1472,7 +1488,7 @@ export default function EspaceJoueur() {
                         }}
                       >
                         <strong>{partner.name}</strong>
-                        <span>#{partner.bestRank} - {formatNumber(partner.bestPoints)} pts</span>
+                        <span>{rankingSummary(partner, registrationDraft ? tournamentDivision(registrationDraft.tournament) : 'all')}</span>
                       </button>
                     ))}
                   </div>
@@ -1588,8 +1604,8 @@ export default function EspaceJoueur() {
                 </div>
 
                 <div className="stat-grid">
-                  <div><b>#{selectedProfile.bestRank}</b><span>Meilleur rang</span></div>
-                  <div><b>{formatNumber(selectedProfile.bestPoints)}</b><span>Points Top 10</span></div>
+                  <div><b>#{selectedProfile.bestRank}</b><span>Meilleur rang{selectedHeadlineLabel}</span></div>
+                  <div><b>{formatNumber(selectedProfile.bestPoints)}</b><span>Points Top 10{selectedHeadlineLabel}</span></div>
                   <div><b>{selectedProfile.rankings.length}</b><span>Divisions classées</span></div>
                   <div><b>{selectedProfile.played || 0}</b><span>Tournois joués (12 mois)</span></div>
                 </div>
