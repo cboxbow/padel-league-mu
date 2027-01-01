@@ -170,6 +170,17 @@ const PLAYER_NAME_ALIASES = new Map([
   // Decision MPL du 24/10/2026 : "Nathan Wong" (Mixte SPARC, sept. 2026)
   // = Jonathan Wong, fiche MPL0001865 (resultat rattache par L5_E1).
   ['NATHAN WONG', 'JONATHAN WONG'],
+
+  // Doublons confirmes par la ligue le 02/01/2027 : orthographe retenue.
+  ['ALEXANDRE TSANG', 'ALEXANDRE TSANG MANG KIN'],
+  ['JEAN MARIE SYLVAIN', 'JEAN-MARIE SYLVAIN VEERAMALAY'],
+  ['TIM WADE', 'TIMOTHY WADE'],
+  ['ZAID SHAIKH', 'ZAID AHMAD SHAIKH'],
+  ['MATHIS MAZOULE', 'MATHIS MIZOULE'],
+  ['ROGER DEMOULIN', 'ROGER DUMOULIN'],
+  ['AYMERCI DE CHAZAL', 'AYMERIC DE CHAZAL'],
+  ['MATTIAS LAGESSE', 'MATHIAS LAGESSE'],
+  ['LARITIANA ANDRIA', 'ANDRIA LARITIANA'],
 ]);
 
 function canonicalPlayerName(value) {
@@ -833,10 +844,22 @@ async function main() {
   } catch (error) {
     console.warn(`   tournament_results ignore: ${error.message}`);
   }
+  // Un nom deja relie a une seule fiche dans les resultats (ex. nom court, alors
+  // que la fiche porte le nom complet) garde ce lien pour les nouveaux resultats.
+  const linkedIds = new Map();
+  for (const row of inputs) {
+    const id = cleanText(row.player_id);
+    const key = normKey(row.player_name);
+    if (id && key) linkedIds.set(key, (linkedIds.get(key) ?? new Set()).add(id));
+  }
+  const resolveId = (name) => {
+    const ids = linkedIds.get(normKey(name));
+    return resolvePlayerId(name) || (ids?.size === 1 ? [...ids][0] : null);
+  };
   inputs = inputs.map((row) => ({
     ...row,
-    player_id: cleanText(row.player_id) || resolvePlayerId(row.player_name),
-    partner_id: cleanText(row.partner_id) || resolvePlayerId(row.partner_name),
+    player_id: cleanText(row.player_id) || resolveId(row.player_name),
+    partner_id: cleanText(row.partner_id) || resolveId(row.partner_name),
   }));
   inputs = dedupeRankingInputs(inputs);
   inputs = dropDuplicatedEvents(inputs);
